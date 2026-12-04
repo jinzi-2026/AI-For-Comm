@@ -78,11 +78,17 @@ def case_plan():
     cap = preflight_calls("math_agent",
                           "研究课题：香农容量与频谱效率 子问题：20 MHz 带宽、SNR 12 dB 下的容量")
     sh = only(cap, "comm_lib")
-    check("容量类问题 → comm_lib shannon", bool(sh))
-    check("带宽与信噪比按题干取值",
-          sh and sh[0]["arguments"]["bandwidth"] == 2e7
-          and sh[0]["arguments"]["snr_db"] == 12.0,
+    check("容量类问题 → comm_lib capacity 曲线", bool(sh))
+    check("送的是逐点曲线而非单点标量",
+          sh and sh[0]["arguments"]["action"] == "capacity"
+          and "," in str(sh[0]["arguments"]["snr_db"]),
           str(sh[0]["arguments"]) if sh else "")
+    _grid = [float(x) for x in str(sh[0]["arguments"]["snr_db"]).split(",")] if sh else []
+    check("带宽按题干取值", sh and sh[0]["arguments"]["bandwidth"] == 2e7,
+          str(sh[0]["arguments"]) if sh else "")
+    check("信噪比网格含题干工作点（12 dB）", 12.0 in _grid, str(_grid))
+    check("网格单调递增", _grid == sorted(_grid) and len(set(_grid)) == len(_grid),
+          str(_grid))
     check("同时带一次本地知识库查询", bool(only(cap, "protocol_lookup")))
     check("预跑数量不超过上限", len(cap) <= MAX_PREFLIGHT, f"{len(cap)} 个")
 

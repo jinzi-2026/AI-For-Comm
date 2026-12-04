@@ -21,3 +21,12 @@ import tools.sim_tools        # noqa: F401,E402
 import tools.comm_tools       # noqa: F401,E402
 import tools.hw_tools         # noqa: F401,E402
 import tools.protocol_tools   # noqa: F401,E402
+import tools.data_tools       # noqa: F401,E402
+import tools.instrument_tools # noqa: F401,E402
+import tools.model_tools      # noqa: F401,E402
+import tools.knowledge_tools  # noqa: F401,E402
+import tools.polar_tools      # noqa: F401,E402
+import tools.channel_tools    # noqa: F401,E402
+import tools.vivado_tools     # noqa: F401,E402
+import tools.lean_tools       # noqa: F401,E402
+import tools.evidence_tools   # noqa: F401,E402

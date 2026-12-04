@@ -1,56 +1,85 @@
 {% extends "base.html" %}
-{% block title %}科研任务{% endblock %}
-{% block page_title %}科研任务{% endblock %}
-{% block page_sub %}六步流水线 · 多智能体协同{% endblock %}
+{% block title %}Odyssey 科研远征{% endblock %}
+{% block page_title %}Odyssey 科研远征{% endblock %}
+{% block page_sub %}六步星航 · 多智能体协同{% endblock %}
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pipeline-constellation.css') }}">
+{% endblock %}
 {% block content %}
-<div class="glass task-input">
-  <textarea id="topic" placeholder="输入研究课题，回车开始…">BPSK 在 AWGN 信道下的误码率理论推导与仿真验证</textarea>
+<section class="odyssey-intro" aria-labelledby="odysseyTitle">
+  <div>
+    <div class="odyssey-kicker">ODYSSEY / AUTONOMOUS RESEARCH</div>
+    <h1 id="odysseyTitle">科研远征</h1>
+    <p>设定研究坐标，按课题需要组织专家，并保留执行过程与证据。</p>
+  </div>
+  <div class="odyssey-code" aria-hidden="true">DEEP SPACE<br>RESEARCH NETWORK</div>
+</section>
+
+<div class="glass task-input odyssey-input">
+  <label class="input-label" for="topic">远征目标 <span>RESEARCH BRIEF</span></label>
+  <textarea id="topic" placeholder="输入研究课题，按 Ctrl / Cmd + Enter 启航…">BPSK 在 AWGN 信道下的误码率理论推导与仿真验证</textarea>
+  <div class="research-context">
+    <label for="researchProject">研究项目</label>
+    <select id="researchProject"><option value="">新建项目</option></select>
+    <label><input type="checkbox" id="researchMemory" disabled> 本次使用所选项目的记忆</label>
+    <label><input type="checkbox" id="researchKnowledge" disabled> 本次检索所选项目的资料</label>
+    <label for="projectRetriever">资料检索方式</label>
+    <select id="projectRetriever" disabled>
+      <option value="lexical">现有项目资料检索</option>
+      <option value="sag2_local">SAG2 本地词法评分实验（非 JEV）</option>
+    </select>
+    <small>勾选后，相关内容会发送给本次研究使用的模型；比较问题可能发送选中短篇资料的全文。记忆和资料仍需核验。</small>
+  </div>
   <div class="foot">
     <div class="quick-tags">
       <button class="qt" type="button" onclick="fillTopic('BPSK 在 AWGN 信道下的误码率理论推导与仿真验证')">示例：BPSK 误码率</button>
       <button class="qt" type="button" onclick="fillTopic('MIMO-OFDM 系统信道容量分析与仿真')">MIMO-OFDM 容量</button>
       <button class="qt" type="button" onclick="fillTopic('5G NR 随机接入流程与信令机制研究')">5G 随机接入</button>
     </div>
-    <button class="btn btn-primary" id="runBtn">▶ 开始研究</button>
+    <div class="launch-controls">
+      <span class="launch-hint">Ctrl / Cmd + Enter</span>
+      <button class="btn btn-primary" id="runBtn">开始远征</button>
+    </div>
   </div>
 </div>
 
-<div class="result-banner" id="resultBanner"></div>
-<div class="fail-banner" id="failBanner"></div>
+<div class="result-banner" id="resultBanner" role="status"></div>
+<div class="fail-banner" id="failBanner" role="alert"></div>
 
 <div class="research-grid">
   <div>
-    <div class="stepper" id="stepper"></div>
+    <div class="stepper" id="stepper" aria-label="六阶段远征进度"></div>
     <div class="glass net-panel">
-      <div class="net-hint">智能体协作网络 · 消息总线拓扑</div>
+      <div class="net-hint"><span>AGENT CONSTELLATION</span>领域专家状态以实时事件为准；完整执行情况见日志与证据</div>
       <div class="net-actions">
-        <button id="autoBtn" type="button">⏸ 暂停自转</button>
+        <button id="autoBtn" type="button" title="将星图视差恢复到初始位置">复位星图</button>
       </div>
-      <div class="stage" id="stage">
-        <svg class="links" id="links" viewBox="0 0 600 420" preserveAspectRatio="none"></svg>
+      <div class="stage" id="stage" aria-label="可拖拽查看的智能体星座">
+        <svg class="links" id="links" viewBox="0 0 720 440" preserveAspectRatio="none" aria-hidden="true"></svg>
         <div class="scene" id="scene"></div>
-        <div class="node-tooltip" id="tooltip"></div>
+        <div class="node-tooltip" id="tooltip" role="tooltip"></div>
       </div>
       <div class="legend">
-        <span><i style="background:var(--green)"></i>在线</span>
-        <span><i style="background:var(--indigo)"></i>工作中</span>
-        <span><i style="background:var(--orange)"></i>校验中</span>
-        <span style="margin-left:auto;color:var(--tx3)">拖拽旋转 · 悬停节点查看详情</span>
+        <span><i class="idle-dot"></i>待执行</span>
+        <span><i class="working-dot"></i>执行中</span>
+        <span><i class="verify-dot"></i>校验中</span>
+        <span><i class="done-dot"></i>已完成</span>
+        <span class="gesture-hint">拖拽视差 · 悬停节点查看详情</span>
       </div>
     </div>
   </div>
 
   <div class="side">
     <div class="glass panel" id="panelLog">
-      <div class="panel-h" data-panel="panelLog">实时日志 <span class="chev">▾</span></div>
-      <div class="panel-b" id="logBox"><div class="log-empty">等待任务启动…<br>日志将按来源智能体实时滚动</div></div>
+      <div class="panel-h" data-panel="panelLog">远征遥测 · 实时日志 <span class="chev">▾</span></div>
+      <div class="panel-b" id="logBox"><div class="log-empty">等待远征启动…<br>日志将按来源智能体实时滚动</div></div>
     </div>
     <div class="glass panel" id="panelProd">
-      <div class="panel-h" data-panel="panelProd">阶段产出 <span class="chev">▾</span></div>
+      <div class="panel-h" data-panel="panelProd">星航产物 · 阶段产出 <span class="chev">▾</span></div>
       <div class="panel-b" id="prodBox"><div class="log-empty">暂无阶段产出</div></div>
     </div>
     <div class="glass panel" id="panelVerify">
-      <div class="panel-h" data-panel="panelVerify">验证结果 <span class="chev">▾</span></div>
+      <div class="panel-h" data-panel="panelVerify">校验信号 · 验证结果 <span class="chev">▾</span></div>
       <div class="panel-b" id="verifyBox"><div class="log-empty">校验尚未开始</div></div>
     </div>
   </div>

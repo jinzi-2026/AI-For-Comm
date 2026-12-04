@@ -6,6 +6,7 @@
 不关心消息来源，只关心对错。回复必须二选一：【通过】/【不通过】。
 """
 from core.agent_node import AgentNode
+from core import providers
 from core.config import AGENTS
 
 
@@ -19,7 +20,7 @@ class VerifyAgent(AgentNode):
 
     def __init__(self, bus=None):
         cfg = AGENTS["verify_agent"]
-        if not cfg.get("agentCode") or not cfg.get("agentVersion"):
+        if providers.is_platform(cfg) and (not cfg.get("agentCode") or not cfg.get("agentVersion")):
             raise ValueError(
                 "verify_agent 未配置 agentCode/agentVersion。\n"
                 "请在 OpenTrek 控制台 → Agent 详情中获取，"
@@ -27,8 +28,8 @@ class VerifyAgent(AgentNode):
             )
         super().__init__(
             name="verify_agent",
-            agent_code=cfg["agentCode"],
-            agent_version=cfg["agentVersion"],
+            agent_code=cfg.get("agentCode", ""),
+            agent_version=cfg.get("agentVersion", ""),
             kb_ids=cfg.get("kbIds", []),
             bus=bus,
         )

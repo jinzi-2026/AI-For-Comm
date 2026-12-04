@@ -6,6 +6,7 @@
 除通用 .think(task) 外，提供几个领域便捷方法。
 """
 from core.agent_node import AgentNode
+from core import providers
 from core.config import AGENTS
 
 
@@ -20,7 +21,7 @@ class MathAgent(AgentNode):
 
     def __init__(self, bus=None):
         cfg = AGENTS["math_agent"]
-        if not cfg.get("agentCode") or not cfg.get("agentVersion"):
+        if providers.is_platform(cfg) and (not cfg.get("agentCode") or not cfg.get("agentVersion")):
             raise ValueError(
                 "math_agent 未配置 agentCode/agentVersion。\n"
                 "请在 OpenTrek 控制台 → Agent 详情中获取，"
@@ -28,8 +29,8 @@ class MathAgent(AgentNode):
             )
         super().__init__(
             name="math_agent",
-            agent_code=cfg["agentCode"],
-            agent_version=cfg["agentVersion"],
+            agent_code=cfg.get("agentCode", ""),
+            agent_version=cfg.get("agentVersion", ""),
             kb_ids=cfg.get("kbIds", []),
             bus=bus,
         )

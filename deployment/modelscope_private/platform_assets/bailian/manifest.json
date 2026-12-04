@@ -1,0 +1,453 @@
+{
+  "schemaVersion": 1,
+  "source": "http://10.128.203.200:30226",
+  "workspaceCode": "7a16c98f-9eb0-4ca4-8dc1-14f649ae17bf",
+  "exportedAt": "2026-10-22T15:17:47.378Z",
+  "verifiedAt": "2026-10-22T15:25:36.370Z",
+  "platformModified": false,
+  "knowledge": [
+    {
+      "kbCode": "r4sahvmluiou",
+      "name": "通信仿真标准库",
+      "file": "records-r4sahvmluiou.json",
+      "sourceFiles": 0,
+      "records": 7,
+      "bytes": 19862,
+      "sha256": "67f2d20802d1cb3a0e7eeb4f751ba5b921c53d463d58c3459785136886879735"
+    },
+    {
+      "kbCode": "jrszqmqe34rk",
+      "name": "FPGA_AMD_Devices_IP_KB",
+      "file": "chunks-jrszqmqe34rk.json",
+      "sourceFiles": 95,
+      "records": 80532,
+      "bytes": 317093392,
+      "sha256": "427571da1953e47ac988e0270111c7e7c7671ffc3044dae3fb6760e04dd55008"
+    },
+    {
+      "kbCode": "d8xgrvwu8zr7",
+      "name": "FPGA_AMD_Vivado_Tooling_KB",
+      "file": "chunks-d8xgrvwu8zr7.json",
+      "sourceFiles": 12,
+      "records": 6534,
+      "bytes": 36555213,
+      "sha256": "bf3c4d226c010ce37a8ec2a5bcfebac88b4319c9c81451db3c07b5ab6d615de9"
+    },
+    {
+      "kbCode": "jfoi1hlf60e7",
+      "name": "FPGA_Fundamentals_Standards_KB",
+      "file": "chunks-jfoi1hlf60e7.json",
+      "sourceFiles": 6,
+      "records": 4824,
+      "bytes": 27450184,
+      "sha256": "0f97377c3cf222976ed962abff1c1844049dffb2394d548fb56577d332b3e402"
+    },
+    {
+      "kbCode": "anb7bpimm2jn",
+      "name": "3GPP_Document_KB",
+      "file": "chunks-anb7bpimm2jn.json",
+      "sourceFiles": 12,
+      "records": 11610,
+      "bytes": 68519490,
+      "sha256": "193d40644e6b51e0c0e2efde95c40d40a5d10b200d47bcf62eef430b7f77a189"
+    },
+    {
+      "kbCode": "jka3mxb19y08",
+      "name": "3GPP_KB",
+      "file": "records-jka3mxb19y08.json",
+      "sourceFiles": 0,
+      "records": 3,
+      "bytes": 3214,
+      "sha256": "8c128e5f386a104409ffffe29ec0b2f39d4f32c95e471a5bf03a19834dc30350"
+    },
+    {
+      "kbCode": "t6doo3pjacqe",
+      "name": "信息论数学标准库",
+      "file": "chunks-t6doo3pjacqe.json",
+      "sourceFiles": 11,
+      "records": 424,
+      "bytes": 1989980,
+      "sha256": "7d576943a1c01ac13a0e44953f7c0da945dec91511093372480e10ce6ca2b7d4"
+    }
+  ],
+  "skills": [
+    {
+      "name": "research-report-compile",
+      "bytes": 2512,
+      "sha256": "5b965a07b0ed2011b7f8d5fdce0f9b918fd1c436896ea49283696920a817842e"
+    },
+    {
+      "name": "sim-five-step-method",
+      "bytes": 2777,
+      "sha256": "f6a2267cd692d4eb40ce7ba2e54e092457b16b9c5e4c007eb75c30210ddfc00e"
+    },
+    {
+      "name": "research-report-aesthetic",
+      "bytes": 1768,
+      "sha256": "7abdd30bd40e6af5c26c36633b40f13b29b3e7f3246a73ad2185d435b0e57793"
+    }
+  ],
+  "tools": [
+    {
+      "code": "c3541756-bad1-47d9-bdf4-5ef479ab1b9b",
+      "name": "硬件知识库批量检索",
+      "version": "1787844469635"
+    },
+    {
+      "code": "c256ba5e-d26b-429c-aeb2-af1cd0b36e20",
+      "name": "信息论数学知识库检索",
+      "version": "1787812508943"
+    },
+    {
+      "code": "a59ca838-fefc-4e30-a54a-a01d037a9191",
+      "name": "3GPP知识库检索",
+      "version": "1787755979265"
+    },
+    {
+      "code": "9b8a94ef-6707-4c31-877b-2fba4647923d",
+      "name": "知识库检索",
+      "version": "1786023345694"
+    }
+  ],
+  "platformBindings": [
+    {
+      "agentName": "report_agent",
+      "localName": "report_agent",
+      "agentCode": "89468b5f-abbe-4d5a-a717-a0fcda29b9b3",
+      "version": "1788229915815",
+      "tools": [],
+      "skillBindingsObserved": []
+    },
+    {
+      "agentName": "sim_agent",
+      "localName": "sim_agent",
+      "agentCode": "c1c9aa5f-f657-49d0-9999-25a2969c3345",
+      "version": "1787760897423",
+      "tools": [],
+      "skillBindingsObserved": []
+    },
+    {
+      "agentName": "lit_review_agent",
+      "localName": "lit_review_agent",
+      "agentCode": "ada4212a-c471-42a7-84a0-26e7a23b520f",
+      "version": "1787753150262",
+      "tools": [],
+      "skillBindingsObserved": []
+    },
+    {
+      "agentName": "comm_agent",
+      "localName": "comm_agent",
+      "agentCode": "72d8241c-55cf-4dc7-9f2a-d9e464ff13b8",
+      "version": "1787757082841",
+      "tools": [
+        {
+          "code": "a59ca838-fefc-4e30-a54a-a01d037a9191",
+          "name": "3GPP知识库检索",
+          "version": "1787755979265",
+          "parameters": {
+            "metaPromptTemplate": "{\"kbCode\":\"anb7bpimm2jn\",\"query\":\"\",\"score\":\"0.01\",\"limit\":\"10\"}",
+            "requestToolApiFieldList": [
+              {
+                "children": [],
+                "fieldCode": "kbCode",
+                "fieldDesc": "",
+                "fieldType": "STRING",
+                "flowEditable": false,
+                "refValue": "anb7bpimm2jn",
+                "required": true
+              },
+              {
+                "children": [],
+                "fieldCode": "query",
+                "fieldDesc": "",
+                "fieldType": "STRING",
+                "flowEditable": true,
+                "refValue": "",
+                "required": true
+              },
+              {
+                "children": [],
+                "fieldCode": "score",
+                "fieldDesc": "",
+                "fieldType": "NUMBER",
+                "flowEditable": false,
+                "refValue": "0.01",
+                "required": true
+              },
+              {
+                "children": [],
+                "fieldCode": "limit",
+                "fieldDesc": "",
+                "fieldType": "NUMBER",
+                "flowEditable": false,
+                "refValue": "10",
+                "required": true
+              }
+            ]
+          },
+          "description": "仅用于检索当前3GPP文档知识库中的内容。检索结果是回答3GPP专业问题的主要依据。若检索结果不足以支持结论，应明确说明当前知识库中未检索到充分依据，不得虚构规范编号、版本、条款或技术结论。"
+        }
+      ],
+      "skillBindingsObserved": []
+    },
+    {
+      "agentName": "hw_agent",
+      "localName": "hw_agent",
+      "agentCode": "62d77ba3-1a25-4b67-8728-13617e543e19",
+      "version": "1786113673445",
+      "tools": [
+        {
+          "code": "c3541756-bad1-47d9-bdf4-5ef479ab1b9b",
+          "name": "硬件知识库批量检索",
+          "version": "1787844469635",
+          "parameters": {
+            "metaPromptTemplate": "{\"combinationParams\":{},\"query\":\"\"}",
+            "requestToolApiFieldList": [
+              {
+                "children": [],
+                "fieldCode": "combinationParams",
+                "fieldDesc": "多个硬件文档知识库的批量检索参数列表",
+                "fieldType": "LIST_OBJECT",
+                "flowEditable": false,
+                "refValue": "[{\"kbCode\":\"d8xgrvwu8zr7\",\"query\":\"\",\"score\":0.01,\"limit\":5},{\"kbCode\":\"jrszqmqe34rk\",\"query\":\"\",\"score\":0.01,\"limit\":5},{\"kbCode\":\"jfoi1hlf60e7\",\"query\":\"\",\"score\":0.01,\"limit\":5}]"
+              },
+              {
+                "children": [],
+                "fieldCode": "query",
+                "fieldDesc": "根据用户当前硬件问题生成的检索查询",
+                "fieldType": "STRING",
+                "flowEditable": true,
+                "refValue": "",
+                "required": true
+              }
+            ]
+          },
+          "description": "仅用于 FPGA、AMD/Xilinx 器件与 IP、Vivado 工具相关的硬件知识库检索。调用时将用户当前问题作为 query 传入，不得自行修改或扩展用户问题。固定知识库 Code、score、limit 等参数不得修改。仅返回知识库实际检索结果，不得编造不存在的知识内容；检索无结果或接口异常时，应明确返回无有效检索结果。与上述硬件知识库无关的问题不调用本任务。"
+        }
+      ],
+      "skillBindingsObserved": []
+    },
+    {
+      "agentName": "vertify_agent",
+      "localName": "verify_agent",
+      "agentCode": "fed235c6-e97c-431e-b7e1-2cec6200ad9d",
+      "version": "1788075577472",
+      "tools": [
+        {
+          "code": "a59ca838-fefc-4e30-a54a-a01d037a9191",
+          "name": "3GPP知识库检索",
+          "version": "1787755979265",
+          "parameters": {
+            "metaPromptTemplate": "{\"kbCode\":\"anb7bpimm2jn\",\"query\":\"\",\"score\":\"0.01\",\"limit\":\"10\"}",
+            "requestToolApiFieldList": [
+              {
+                "children": [],
+                "fieldCode": "kbCode",
+                "fieldDesc": "",
+                "fieldType": "STRING",
+                "flowEditable": false,
+                "refValue": "anb7bpimm2jn",
+                "required": true
+              },
+              {
+                "children": [],
+                "fieldCode": "query",
+                "fieldDesc": "",
+                "fieldType": "STRING",
+                "flowEditable": true,
+                "refValue": "",
+                "required": true
+              },
+              {
+                "children": [],
+                "fieldCode": "score",
+                "fieldDesc": "",
+                "fieldType": "NUMBER",
+                "flowEditable": false,
+                "refValue": "0.01",
+                "required": true
+              },
+              {
+                "children": [],
+                "fieldCode": "limit",
+                "fieldDesc": "",
+                "fieldType": "NUMBER",
+                "flowEditable": false,
+                "refValue": "10",
+                "required": true
+              }
+            ]
+          },
+          "description": "检索3GPP文档知识库。用于回答3GPP规范、协议、Release、版本、物理层、信道编码、RRC等问题。回答相关问题时应优先调用本工具获取知识库内容，并基于检索结果作答；若知识库未检索到可靠依据，应明确说明知识库中暂无足够信息，不得自行编造。"
+        },
+        {
+          "code": "c256ba5e-d26b-429c-aeb2-af1cd0b36e20",
+          "name": "信息论数学知识库检索",
+          "version": "1787812508943",
+          "parameters": {
+            "metaPromptTemplate": "{\"kbCode\":\"t6doo3pjacqe\",\"query\":\"\",\"score\":\"0.01\",\"limit\":\"10\"}",
+            "requestToolApiFieldList": [
+              {
+                "children": [],
+                "fieldCode": "kbCode",
+                "fieldDesc": "",
+                "fieldType": "STRING",
+                "flowEditable": false,
+                "refValue": "t6doo3pjacqe",
+                "required": true
+              },
+              {
+                "children": [],
+                "fieldCode": "query",
+                "fieldDesc": "",
+                "fieldType": "STRING",
+                "flowEditable": true,
+                "refValue": "",
+                "required": true
+              },
+              {
+                "children": [],
+                "fieldCode": "score",
+                "fieldDesc": "",
+                "fieldType": "NUMBER",
+                "flowEditable": false,
+                "refValue": "0.01",
+                "required": true
+              },
+              {
+                "children": [],
+                "fieldCode": "limit",
+                "fieldDesc": "",
+                "fieldType": "NUMBER",
+                "flowEditable": false,
+                "refValue": "10",
+                "required": true
+              }
+            ]
+          },
+          "description": "检索信息论数学标准知识库。用于回答信息论、熵、互信息、KL散度、信道容量、Shannon定理、AWGN信道、编码理论、MIMO信道、资源分配及相关数学推导与证明问题。回答相关问题时应优先调用本工具获取知识库依据，并基于检索结果作答；若知识库未检索到充分依据，应明确说明，不得自行编造公式、定理或证明结论。"
+        },
+        {
+          "code": "c3541756-bad1-47d9-bdf4-5ef479ab1b9b",
+          "name": "硬件知识库批量检索",
+          "version": "1787844469635",
+          "parameters": {
+            "metaPromptTemplate": "{\"combinationParams\":{},\"query\":\"\"}",
+            "requestToolApiFieldList": [
+              {
+                "children": [],
+                "fieldCode": "combinationParams",
+                "fieldDesc": "多个硬件文档知识库的批量检索参数列表",
+                "fieldType": "LIST_OBJECT",
+                "flowEditable": false,
+                "refValue": "[{\"kbCode\":\"d8xgrvwu8zr7\",\"query\":\"\",\"score\":0.01,\"limit\":5},{\"kbCode\":\"jrszqmqe34rk\",\"query\":\"\",\"score\":0.01,\"limit\":5},{\"kbCode\":\"jfoi1hlf60e7\",\"query\":\"\",\"score\":0.01,\"limit\":5}]"
+              },
+              {
+                "children": [],
+                "fieldCode": "query",
+                "fieldDesc": "根据用户当前硬件问题生成的检索查询",
+                "fieldType": "STRING",
+                "flowEditable": true,
+                "refValue": "",
+                "required": true
+              }
+            ]
+          },
+          "description": "同时检索FPGA基础知识、AMD器件/IP以及Vivado工具三个硬件文档知识库。用于回答FPGA原理、AMD器件与IP、Vivado综合实现、约束、时序分析等问题。检索时应使用用户当前问题作为query，并综合多个知识库的检索结果回答"
+        }
+      ],
+      "skillBindingsObserved": []
+    },
+    {
+      "agentName": "math_agent",
+      "localName": "math_agent",
+      "agentCode": "d0778d9a-16b1-4e0b-81d7-d060bdfed564",
+      "version": "1786194666467",
+      "tools": [
+        {
+          "code": "c256ba5e-d26b-429c-aeb2-af1cd0b36e20",
+          "name": "信息论数学知识库检索",
+          "version": "1787812508943",
+          "parameters": {
+            "metaPromptTemplate": "{\"kbCode\":\"t6doo3pjacqe\",\"query\":\"\",\"score\":\"0.01\",\"limit\":\"10\"}",
+            "requestToolApiFieldList": [
+              {
+                "children": [],
+                "fieldCode": "kbCode",
+                "fieldDesc": "",
+                "fieldType": "STRING",
+                "flowEditable": false,
+                "refValue": "t6doo3pjacqe",
+                "required": true
+              },
+              {
+                "children": [],
+                "fieldCode": "query",
+                "fieldDesc": "",
+                "fieldType": "STRING",
+                "flowEditable": true,
+                "refValue": "",
+                "required": true
+              },
+              {
+                "children": [],
+                "fieldCode": "score",
+                "fieldDesc": "",
+                "fieldType": "NUMBER",
+                "flowEditable": false,
+                "refValue": "0.01",
+                "required": true
+              },
+              {
+                "children": [],
+                "fieldCode": "limit",
+                "fieldDesc": "",
+                "fieldType": "NUMBER",
+                "flowEditable": false,
+                "refValue": "10",
+                "required": true
+              }
+            ]
+          },
+          "description": "当用户询问信息论、熵、条件熵、互信息、KL散度、信道容量、Shannon定理、AWGN信道、编码理论、MIMO信道、资源分配以及相关数学公式、推导和证明问题时，优先调用本任务检索信息论数学知识库，并依据检索结果回答。"
+        }
+      ],
+      "skillBindingsObserved": []
+    }
+  ],
+  "coverage": {
+    "documentFiles": 136,
+    "documentChunks": 103924,
+    "customRecords": 10,
+    "skillPackages": 3,
+    "toolDefinitions": 4,
+    "parsedTextComplete": true,
+    "originalDocumentBinariesDownloaded": false,
+    "objectImageBinariesDownloaded": false,
+    "platformEmbeddingVectorsDownloaded": false,
+    "secretsExported": false
+  },
+  "limitations": [
+    "保存的是平台解析分段和结构化记录，原始PDF/Markdown文件及图片二进制尚未取得下载入口。",
+    "索引在本机重建，不复制平台向量数值；本地关键词检索与平台向量检索结果可能不同。",
+    "自有模型API会接收本次问题命中的相关片段，并非强制离线推理。",
+    "未在最新在线版本观察到Skill绑定；本地按角色赋予sim仿真Skill、report两个报告Skill，不改平台。"
+  ],
+  "derivedIndex": {
+    "file": "search.sqlite3",
+    "bytes": 626720768,
+    "sha256": "31cd014be524d90f27b31ca0ae835d4f1279b731b4a9410abed49f238503e604",
+    "sourceRecords": 103934,
+    "searchPassages": 118055,
+    "algorithm": "SQLite FTS5，中文单字/双字与英文关键词，无平台向量"
+  },
+  "verification": {
+    "checkedAt": "2026-10-22T15:32:57.054Z",
+    "assetUnitTests": 21,
+    "modelFlowTests": 9,
+    "preflightChecks": 41,
+    "legacyToolChecksPassed": 32,
+    "legacyToolNetworkCaseSkipped": 1,
+    "realModelApiCalled": false
+  }
+}

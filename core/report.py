@@ -6,6 +6,7 @@ HTML 报告生成器 —— 把双 Agent 协作结果渲染为可视化页面
 import os
 import re
 from datetime import datetime
+from uuid import uuid4
 
 # ══════════════════════════════════════════════════════════════════════
 #  LaTeX 转义救援
@@ -515,6 +516,22 @@ details.appendix-item .ap-body { padding: 0 20px 18px; border-top: 1px dashed va
 .ap-meta { margin-left: auto; font-size: 12px; color: #8a94a3; font-weight: 400; }
 .sim-figure { text-align: center; margin: 16px 0; }
 .sim-figure img { max-width: 100%; border-radius: 6px; box-shadow: 0 2px 10px rgba(10,31,61,.12); }
+.sim-check { margin: 16px 0 8px; border: 1px solid var(--hairline); border-radius: 6px; overflow: hidden; }
+.sc-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+  padding: 9px 14px; font-size: 13px; font-weight: 600; letter-spacing: .3px; }
+.sc-head.sc-ok { background: rgba(46,125,50,.09); color: var(--pass); }
+.sc-head.sc-bad { background: rgba(176,48,48,.09); color: var(--fail); }
+.sc-head.sc-skip { background: rgba(178,106,0,.09); color: var(--warn); }
+.sc-meta { margin-left: auto; font-weight: 400; font-size: 12px; color: var(--soft); }
+.sc-table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 12px; }
+.sc-table th { background: rgba(10,31,61,.05); color: #4b5563; font-weight: 600;
+  text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--hairline); white-space: nowrap; }
+.sc-table td { padding: 7px 10px; border-bottom: 1px solid rgba(10,31,61,.06); vertical-align: top; overflow-wrap: anywhere; }
+.sc-table tbody tr:last-child td { border-bottom: none; }
+.sc-ok { color: var(--pass); font-weight: 600; }
+.sc-bad { color: var(--fail); font-weight: 600; }
+.sc-skip { color: var(--warn); font-weight: 600; }
+.sc-note { padding: 8px 14px 11px; font-size: 12px; color: var(--soft); background: rgba(10,31,61,.02); }
 
 .footer { text-align: center; color: #9aa3b0; font-size: 12px; padding: 36px 20px 48px;
   border-top: 1px solid var(--hairline); max-width: 920px; margin: 0 auto; }
@@ -536,6 +553,13 @@ _LOCAL_MD_JS = r"""
 /* 本地 Markdown 渲染器：外网排版库（marked）不可达时的兜底，
    保证报告正文在任何内网/离线环境都不会退化成裸文本。 */
 function mdEsc(s){var d=document.createElement('div');d.textContent=(s==null?'':String(s));return d.innerHTML;}
+/* 仅转义 & 与 <，用于交给 marked 之前。
+   为什么不转义 > ：Markdown 的引用块语法就是 "> "，转义掉会让引用块失效。
+   为什么必须转义 & ：模型/检索文本里若出现 "&lt;img src=x onerror=…&gt;"，
+   marked 会原样透传，浏览器在 innerHTML 阶段把它解码回真标签 —— 光挡 < 挡不住。
+   为什么这个函数只用在 marked 分支：localMarkdown 内部已自行 mdEsc 一次，
+   再套一层会变成双重转义，页面上显示成字面量的 &lt;。 */
+function escapeHtml(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
 function localMarkdown(text){
   var src=String(text==null?'':text); var fences=[];
   src=src.replace(/```([^\n`]*)\n([\s\S]*?)```/g,function(m,lang,code){
@@ -631,10 +655,10 @@ _RESEARCH_HTML_V2 = """<!DOCTYPE html>
     %(kw_html)s
     <div class="meta-row">
       <div class="meta-item">生成时间<b>%(timestamp)s</b></div>
-      <div class="meta-item">参与 Agent<b>%(n_agents)s</b></div>
+      <div class="meta-item">完成 Agent<b>%(n_agents)s</b></div>
       <div class="meta-item">子问题<b>%(n_angles)s</b></div>
       <div class="meta-item">总耗时（秒）<b>%(total_time)s</b></div>
-      <div class="meta-item">平台<b>OpenTrek</b></div>
+      <div class="meta-item">执行<b>多 Agent 协作</b></div>
     </div>
   </div>
 </div>
@@ -647,10 +671,10 @@ _RESEARCH_HTML_V2 = """<!DOCTYPE html>
       <span class="ch-src">拆解→调研→专家→校验→统稿→渲染</span></div>
     <div class="timeline">
       <div class="tl-node"><div class="tl-dot">01</div><div class="tl-lbl">问题拆解</div><div class="tl-sub">%(planner)s</div></div>
-      <div class="tl-node"><div class="tl-dot">02</div><div class="tl-lbl">文献调研</div><div class="tl-sub">公网 + 平台KB</div></div>
+      <div class="tl-node"><div class="tl-dot">02</div><div class="tl-lbl">文献调研</div><div class="tl-sub">%(literature_policy)s</div></div>
       <div class="tl-node"><div class="tl-dot">03</div><div class="tl-lbl">并行专家</div><div class="tl-sub">%(experts_line)s</div></div>
-      <div class="tl-node"><div class="tl-dot">04</div><div class="tl-lbl">综合校验</div><div class="tl-sub">verify_agent</div></div>
-      <div class="tl-node gold"><div class="tl-dot">05</div><div class="tl-lbl">报告统稿</div><div class="tl-sub">report_agent</div></div>
+      <div class="tl-node"><div class="tl-dot">04</div><div class="tl-lbl">综合校验</div><div class="tl-sub">%(verify_label)s</div></div>
+      <div class="tl-node gold"><div class="tl-dot">05</div><div class="tl-lbl">报告统稿</div><div class="tl-sub">%(report_label)s</div></div>
       <div class="tl-node gold"><div class="tl-dot">06</div><div class="tl-lbl">渲染交付</div><div class="tl-sub">本页</div></div>
     </div>
     <div style="margin-top:34px;">
@@ -663,7 +687,7 @@ _RESEARCH_HTML_V2 = """<!DOCTYPE html>
 
   <section class="chapter">
     <div class="ch-head"><span class="ch-no">Ⅱ</span><h2>研究背景与文献综述</h2>
-      <span class="ch-src">lit_review_agent</span></div>
+      <span class="ch-src">%(literature_label)s</span></div>
 %(background_html)s
     <details class="appendix-item"><summary>文献综述全文</summary>
       <div class="ap-body"><div class="prose md-src">%(literature)s</div></div>
@@ -679,10 +703,12 @@ _RESEARCH_HTML_V2 = """<!DOCTYPE html>
 %(cross_section)s
 
   <section class="chapter">
-    <div class="ch-head"><span class="ch-no">Ⅴ</span><h2>校验意见</h2>
-      <span class="ch-src">verify_agent</span></div>
+    <div class="ch-head"><span class="ch-no">%(verify_chapter)s</span><h2>校验意见</h2>
+      <span class="ch-src">%(verify_label)s</span></div>
     <div class="prose md-src">%(verdict)s</div>
   </section>
+
+%(claims_section)s
 
 %(conclusion_section)s
 
@@ -695,7 +721,7 @@ _RESEARCH_HTML_V2 = """<!DOCTYPE html>
 </div>
 
 <div class="footer">
-  AI for Comm · 通信领域多智能体协作科研平台 · 六步流水线（拆解→调研→专家→校验→统稿→渲染）· Powered by OpenTrek
+  AI for Comm · 通信领域多智能体协作科研平台 · 六步流水线（拆解→调研→专家→校验→统稿→渲染）
 </div>
 
 <script>
@@ -703,7 +729,7 @@ _RESEARCH_HTML_V2 = """<!DOCTYPE html>
 // 渲染 Markdown + 数学公式 + 代码高亮（外网排版库缺失时自动改用上面的本地渲染器）
 document.addEventListener('DOMContentLoaded', function() {
   var parseMd = (window.marked && window.marked.parse)
-    ? function(t){ return marked.parse(t); } : localMarkdown;
+    ? function(t){ return marked.parse(escapeHtml(t)); } : localMarkdown;
   if (window.marked && window.marked.setOptions) {
     try { marked.setOptions({ breaks: true, gfm: true }); } catch(e) {}
   }
@@ -713,7 +739,11 @@ document.addEventListener('DOMContentLoaded', function() {
     var guarded;
     try {
       guarded = protectMath(raw);
-      el.innerHTML = restoreMath(parseMd(guarded[0]), guarded[1]);
+      // 安全：marked 默认放行内联 HTML，而这里的正文来自 LLM 与公网检索结果 ——
+      // 一段 <img src=x onerror=...> 就能以本页同源身份执行（本页可读
+      // /api/admin/config）。渲染前把 HTML 尖括号转义成实体，Markdown 语法
+      // 不受影响（公式已先摘成占位符，另由 KaTeX 读取文本内容渲染）。
+      el.innerHTML = restoreMath(parseMd(escapeHtml(guarded[0])), guarded[1]);
     } catch(e) { el.style.whiteSpace = 'pre-wrap'; return; }
     if (window.hljs) {
       el.querySelectorAll('pre code').forEach(function(b) {
@@ -748,37 +778,60 @@ def generate_research_report(
     output_dir: str = "outputs",
     draft: dict = None,
     steps: list = None,
+    claims: list = None,
+    web_allowed: bool | None = None,
+    verification_degraded: bool | None = None,
 ) -> str:
     """渲染科研任务流水线 HTML 报告（v2 靛蓝瓷高审美模板），返回文件路径。
 
     Args:
         plan:       ResearchPipeline._plan() 的输出 dict（含 planner / angles）
         literature: lit_review_agent 的综述文本（全文，不截断）
-        experts:    [{question, extra, expert, agent, answer, images?, tools_used?}, ...]
+        experts:    [{question, extra, expert, agent, answer, images?,
+                      tools_used?, sim_check?}, ...]
         verdict:    verify_agent 综合校验文本
         draft:      report_agent 统稿结果（可为 None，降级为机械拼装）
         steps:      流水线星型拓扑消息轨迹（渲染到附录“协作过程留痕”）
+        claims:     校验条目经本地工具复算后的结果
+                    （core.evidence.adjudicate_claims 输出，可为 None）
     """
     os.makedirs(output_dir, exist_ok=True)
     # 渲染前的唯一文本收口：HTML 转义 + 公式卫生（见文件头 sanitize_math 注释）
     esc = lambda s: _esc_html(sanitize_math(s))
 
     # ── 三级评级（扉页徽章与文字共用）──
-    if "【不通过】" in verdict:
+    # 校验环节被平台故障跳过时 verdict 是占位串，此时不能给「通过/待评审」这类
+    # 看上去像评审结论的徽章——那会把一次平台超时伪装成校验未定。
+    verify_degraded = (verification_degraded if verification_degraded is not None
+                       else bool(verdict) and verdict.startswith("("))
+    from core.verdict import verdict_level
+    level = verdict_level(verdict)
+    if verify_degraded:
+        verdict_short, verdict_cls = "⚠️ 校验未完成", "v-warn"
+    elif level == "fail":
         verdict_short, verdict_cls = "❌ 不通过", "v-fail"
-    elif "【有条件通过】" in verdict:
+    elif level == "warn":
         verdict_short, verdict_cls = "⚠️ 有条件通过", "v-warn"
-    elif "【通过】" in verdict or "通过" in verdict:
+    elif level == "pass":
         verdict_short, verdict_cls = "✅ 通过", "v-pass"
-    elif "需修正" in verdict:
-        verdict_short, verdict_cls = "⚠️ 需修正", "v-warn"
     else:
         verdict_short, verdict_cls = "🔍 待评审", "v-info"
 
     planner = plan.get("planner", "—") or "—"
-    n_agents = 1 + (1 if literature and not literature.startswith("(") else 0) \
-               + len(experts) + (1 if verdict and not verdict.startswith("(") else 0) \
-               + (1 if draft else 0)
+    completed_agents = {e.get('agent') or str(e.get('expert', '')) + '_agent' for e in experts
+                        if e.get('execution_status', 'completed') == 'completed' and e.get('expert')}
+    if planner and not str(planner).startswith('(') and planner != '—':
+        planner_id = str(planner)
+        if planner_id in {'comm', 'math', 'sim', 'hw', 'data', 'instrument', 'model', 'lean'}:
+            planner_id += '_agent'
+        completed_agents.add(planner_id)
+    if literature and not literature.startswith('('): completed_agents.add('lit_review_agent')
+    if verdict and not verify_degraded: completed_agents.add('verify_agent')
+    if draft and not draft.get('degraded'): completed_agents.add('report_agent')
+    n_agents = len(completed_agents)
+    literature_label = 'lit_review_agent' if 'lit_review_agent' in completed_agents else '调研未完成'
+    verify_label = '校验未完成' if verify_degraded or not verdict else 'verify_agent'
+    report_label = '本地拼装' if draft and draft.get('degraded') else ('report_agent' if draft else '未统稿')
     experts_line = esc(", ".join(e["expert"] for e in experts) or "—")
 
     plan_rows = "\n".join(
@@ -797,7 +850,7 @@ def generate_research_report(
         summary_section = (
             '\n  <section class="chapter">\n'
             '    <div class="ch-head"><span class="ch-no">00</span><h2>执行摘要</h2>'
-            '<span class="ch-src">report_agent 统稿</span></div>\n'
+            f'<span class="ch-src">{esc(report_label)}</span></div>\n'
             f'    <div class="lead"><div class="prose md-src">{esc(draft["summary"])}</div></div>\n'
             '  </section>\n')
     else:
@@ -826,6 +879,9 @@ def generate_research_report(
                 f'{degrade_tag}</h3>'
                 f'<div class="prose md-src">{esc(f.get("content", ""))}</div>'
                 + _sim_images_html(src.get("images"))
+                + _sim_check_html(src.get("sim_check"))
+                + _hw_check_html(src.get("hw_check"))
+                + _citation_audit_html(src.get("citation_audit"), esc)
                 + _origin_details_html(src, esc)
                 + '</div>')
     else:
@@ -837,7 +893,10 @@ def generate_research_report(
                 f'<span class="exp-tag" style="font-size:11px;vertical-align:2px;">{esc(e["expert"])}</span>'
                 f'<span class="details-tag">未统稿，正文为专家原文</span></h3>'
                 f'<div class="prose md-src">{esc(e["answer"])}</div>'
-                + _sim_images_html(e.get("images")) + '</div>')
+                + _sim_images_html(e.get("images"))
+                + _sim_check_html(e.get("sim_check"))
+                + _hw_check_html(e.get("hw_check"))
+                + _citation_audit_html(e.get("citation_audit"), esc) + '</div>')
     findings_html = "\n".join(findings_parts)
 
     # ── 交叉分析（仅统稿存在时展示，章节编号随动）──
@@ -846,24 +905,43 @@ def generate_research_report(
         cross_section = (
             '\n  <section class="chapter">\n'
             '    <div class="ch-head"><span class="ch-no">Ⅳ</span><h2>交叉分析</h2>'
-            '<span class="ch-src">report_agent</span></div>\n'
+            f'<span class="ch-src">{esc(report_label)}</span></div>\n'
             f'    <div class="prose md-src">{esc(draft["cross_analysis"])}</div>\n'
             '  </section>\n')
 
     # ── 综合结论与展望 ──
+    if verify_degraded:
+        cross_section = (
+            '\n  <section class="chapter">\n'
+            '    <div class="ch-head"><span class="ch-no">Ⅳ</span><h2>交叉分析</h2>'
+            '<span class="ch-src">verify_agent</span></div>\n'
+            '    <div class="prose md-src">本次校验环节未完成，原因请查看任务记录。'
+            '交叉印证一节暂缺，专家结论和本地工具结果均须结合各自证据独立核查。</div>\n'
+            '  </section>\n')
+    # Optional cross analysis and claim ledger change the subsequent section
+    # positions; derive labels from the sections actually rendered.
+    numbers = ['Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ']
+    next_chapter = 3 + (1 if cross_section else 0)
+    verify_chapter = numbers[next_chapter]
+    next_chapter += 1
+    claims_section = _claims_section_html(claims, esc, chapter_no=numbers[next_chapter]) if claims else ''
+    if claims_section:
+        next_chapter += 1
+    conclusion_chapter = numbers[next_chapter]
     conclusion_section = ""
     if draft and (draft.get("conclusion") or draft.get("outlook")):
         conclusion_section = (
             '\n  <section class="chapter">\n'
-            '    <div class="ch-head"><span class="ch-no">Ⅵ</span><h2>综合结论与展望</h2>'
-            '<span class="ch-src">report_agent</span></div>\n'
+            f'    <div class="ch-head"><span class="ch-no">{conclusion_chapter}</span><h2>综合结论与展望</h2>'
+            f'<span class="ch-src">{esc(report_label)}</span></div>\n'
             f'    <div class="lead" style="margin-bottom:18px;"><div class="prose md-src">{esc(draft.get("conclusion", ""))}</div></div>'
             + (f'<div class="prose md-src"><h3>后续展望</h3><p>{esc(draft["outlook"])}</p></div>'
                if draft.get("outlook") else "")
             + '\n  </section>\n')
 
     # ── 附录：星型拓扑消息轨迹 + 各环节材料体量清单（过程可追溯、原文可定位）──
-    appendix_html = _process_trace_html(steps, experts, literature, verdict, draft, esc)
+    appendix_html = _process_trace_html(steps, experts, literature, verdict, draft, esc,
+                                        verify_chapter=verify_chapter)
 
     html = _RESEARCH_HTML_V2 % {
         "style": _RESEARCH_STYLE_V2,
@@ -878,20 +956,27 @@ def generate_research_report(
         "total_time": total_time,
         "summary_section": summary_section,
         "planner": esc(planner),
+        "literature_label": esc(literature_label),
+        "verify_label": esc(verify_label),
+        "verify_chapter": verify_chapter,
+        "report_label": esc(report_label),
+        "literature_policy": ("公网检索关闭 · 来源见记录" if web_allowed is False else
+                              "公网检索允许 · 来源见记录" if web_allowed is True else "来源见记录"),
         "experts_line": experts_line,
         "plan_rows": plan_rows,
         "background_html": background_html,
         "literature": esc(literature),
         "findings_html": findings_html,
         "cross_section": cross_section,
-        "verdict": esc(verdict),
+        "claims_section": claims_section,
+        "verdict": esc(re.sub(r"〔校验条目〕.*?〔/校验条目〕", "", verdict, flags=re.S)),
         "conclusion_section": conclusion_section,
         "appendix_html": appendix_html,
     }
 
-    filename = f"research_{datetime.now().strftime('%Y%m%d_%H%M%S')}.html"
+    filename = f"research_{datetime.now().strftime('%Y%m%d_%H%M%S')}_{uuid4().hex}.html"
     filepath = os.path.join(output_dir, filename)
-    with open(filepath, "w", encoding="utf-8") as f:
+    with open(filepath, "x", encoding="utf-8") as f:
         f.write(html)
 
     return filepath
@@ -905,6 +990,263 @@ def _sim_images_html(images: list) -> str:
         f'<div class="sim-figure"><img src="data:image/png;base64,{b64}" alt="仿真图表"></div>'
         for b64 in images)
     return f'<h3 style="font-family:var(--serif);margin:14px 0 6px;color:var(--pass);">📊 仿真图表</h3>{items}'
+
+
+def _sim_check_html(check: dict) -> str:
+    """仿真↔理论逐点定量比对表。
+
+    两种基准共用同一张表结构、同一套 CSS 与同一个渲染入口（e["sim_check"]）：
+      · kind="capacity"（缺省为误码率）→ core.evidence.check_sim_vs_capacity
+        的容量/频谱效率列；
+      · 其余 → core.evidence.check_sim_vs_theory 的误码率列。
+    分工只在"被比量叫什么、量纲是什么"，故这里分派到各自的行渲染。
+    """
+    if not check or not check.get("points"):
+        return ""
+    if check.get("kind") == "capacity":
+        return _sim_cap_check_html(check)
+    rows = []
+    for p in check["points"]:
+        th = p.get("ber_theo")
+        no = p.get("note") or ""
+        if p.get("ok") is None:
+            mark, dev_txt = '<span class="sc-skip">未判</span>', "—"
+        elif p.get("ok"):
+            mark = '<span class="sc-ok">✓</span>'
+            dev_txt = f"{p.get('dev_decades'):+.2f}" if p.get("dev_decades") is not None else "—"
+        else:
+            mark = '<span class="sc-bad">✗</span>'
+            dev_txt = f"{p.get('dev_decades'):+.2f}" if p.get("dev_decades") is not None else "—"
+        ebn0 = p.get("ebn0_db")
+        rows.append(
+            f"<tr><td>{ebn0:g}</td>" if ebn0 is not None else "<tr><td>—</td>"
+        )
+        rows[-1] += (
+            f"<td>{'%.3e' % p['ber'] if p.get('ber') is not None else '—'}</td>"
+            f"<td>{'%.3e' % th if th is not None else '—'}</td>"
+            f"<td>{dev_txt}</td><td>{mark}</td>"
+            f"<td style='color:var(--soft);font-size:12px;'>{_esc_html(no)}</td></tr>")
+    n_judged = check.get("judged", 0)
+    if check.get("ok"):
+        head_cls, head_txt = "sc-ok", "仿真与理论一致"
+    elif not n_judged:
+        head_cls, head_txt = "sc-skip", "样本量不足，未作判定"
+    else:
+        head_cls, head_txt = "sc-bad", f"{check.get('n_fail', 0)}/{n_judged} 点超差"
+    basis = check.get("基准") or "comm_lib 理论曲线"
+    return (
+        '<div class="sim-check">'
+        f'<div class="sc-head {head_cls}">📐 仿真↔理论逐点定量比对'
+        f'<span class="sc-meta">{_esc_html(head_txt)} · 最大偏差 '
+        f'{check.get("worst_decades", 0):+.2f} 数量级 · 比照基准：{_esc_html(basis)}</span></div>'
+        '<table class="sc-table"><thead><tr><th>Eb/N0 (dB)</th><th>仿真误码率</th>'
+        '<th>理论误码率</th><th>偏差(数量级)</th><th>判定</th><th>说明</th></tr></thead>'
+        f"<tbody>{''.join(rows)}</tbody></table>"
+        '<div class="sc-note">偏差 = log10(仿真/理论)；「未判」表示该点观察到的误码事件'
+        '少于既定门限，统计涨落过大，不作通过/失败结论。</div>'
+        '</div>')
+
+
+def _hw_check_html(check: dict) -> str:
+    """RTL 编译仿真判定区块（core.evidence.check_hw_sim 输出）。
+
+    与仿真对照表不同，这里没有"理论列"可比 —— 数的是仿真器的裁决：编译过没过、
+    仿真跑没跑完、testbench 有没有断言通过。所以只给一张结论卡 + 证据行，
+    刻意不摆"逐点比对"的架子，免得把"编译通过"包装成"功能已验证"。
+    """
+    if not check:
+        return ""
+    if not check.get("工具可用", True):
+        return (f'<div class="sim-check"><div class="sc-head sc-skip">🔧 RTL 验证未执行'
+                f'<span class="sc-meta">{_esc_html(check.get("summary", ""))}</span></div></div>')
+
+    if check.get("ok"):
+        cls, head = "sc-ok", "RTL 编译仿真通过"
+    elif check.get("judged") == 0:
+        cls, head = "sc-skip", "RTL 已编译，功能未判定"
+    else:
+        cls, head = "sc-bad", "RTL 编译/仿真不合格"
+
+    bits = [f"编译{'通过' if check.get('compile_ok') else '失败'}",
+            "含 testbench" if check.get("has_testbench") else "无 testbench（仅编译）"]
+    if check.get("timed_out"):
+        bits.append("仿真超时")
+    if check.get("markers"):
+        bits.append("痕迹 " + " / ".join(check["markers"]))
+
+    syn = check.get("synth")
+    if syn and syn.get("done"):
+        bits.append("综合体检通过" if syn.get("ok") else "综合检出问题")
+    elif syn is not None:
+        bits.append("综合体检未执行")
+
+    rows = ""
+    for e in (check.get("errors") or [])[:5]:
+        rows += (f'<tr><td><span class="sc-bad">✗</span></td>'
+                 f"<td>{_esc_html(str(e)[:400])}</td></tr>")
+    if syn and syn.get("done") and not syn.get("ok"):
+        for p in (syn.get("problems") or [])[:3]:
+            rows += (f'<tr><td><span class="sc-bad">✗</span></td>'
+                     f"<td>综合：{_esc_html(str(p)[:300])}</td></tr>")
+    if not rows and check.get("编译错误"):
+        rows = (f'<tr><td><span class="sc-bad">✗</span></td>'
+                f'<td>{_esc_html(str(check["编译错误"])[:600])}</td></tr>')
+    table = (f'<table class="sc-table"><thead><tr><th>判定</th><th>仿真器证据</th></tr>'
+             f"</thead><tbody>{rows}</tbody></table>") if rows else ""
+
+    out = (check.get("输出摘要") or "")
+    out_block = ""
+    if out:
+        out_block = (f'<details style="margin-top:6px;"><summary style="cursor:pointer;'
+                     f'font-size:12px;color:var(--soft);">展开仿真器原始输出</summary>'
+                     f'<pre class="sc-pre">{_esc_html(out)}</pre></details>')
+
+    return (
+        '<div class="sim-check">'
+        f'<div class="sc-head {cls}">🔧 RTL 编译仿真验证'
+        f'<span class="sc-meta">{" · ".join(bits)} · 基准：{_esc_html(check.get("基准", "Icarus Verilog"))}</span></div>'
+        f'<div class="sc-note">{_esc_html(check.get("summary", ""))}</div>'
+        f"{table}{out_block}"
+        '</div>')
+
+
+def _sim_cap_check_html(check: dict) -> str:
+    """容量/频谱效率的逐点比对表（core.evidence.check_sim_vs_capacity 输出）。
+
+    与误码率表同构，差异在量纲与未判原因：容量是确定性式子，没有统计涨落，
+    故「未判」只源于口径/带宽折算不了，说明列会带上具体原因。
+    """
+    unit = check.get("unit", "bps_per_hz")
+    val_hdr = "仿真频谱效率 (bps/Hz)" if unit == "bps_per_hz" else "仿真容量 (bps)"
+    th_hdr = "理论频谱效率 (bps/Hz)"
+    rows = []
+    for p in check["points"]:
+        th = p.get("eta_theo")
+        no = p.get("note") or ""
+        if p.get("ok") is None:
+            mark, dev_txt = '<span class="sc-skip">未判</span>', "—"
+        elif p.get("ok"):
+            mark = '<span class="sc-ok">✓</span>'
+            dev_txt = f"{p.get('dev_decades'):+.2f}" if p.get("dev_decades") is not None else "—"
+        else:
+            mark = '<span class="sc-bad">✗</span>'
+            dev_txt = f"{p.get('dev_decades'):+.2f}" if p.get("dev_decades") is not None else "—"
+        snr = p.get("snr_db")
+        vsim = p.get("eta_sim")
+        rows.append(f"<tr><td>{snr:g}</td>" if snr is not None else "<tr><td>—</td>")
+        rows[-1] += (
+            f"<td>{_cap_num(vsim)}</td><td>{_cap_num(th)}</td>"
+            f"<td>{dev_txt}</td><td>{mark}</td>"
+            f"<td style='color:var(--soft);font-size:12px;'>{_esc_html(no)}</td></tr>")
+    n_judged = check.get("judged", 0)
+    if check.get("ok"):
+        head_cls, head_txt = "sc-ok", "仿真与理论一致"
+    elif not n_judged:
+        head_cls, head_txt = "sc-skip", "无可用判定点"
+    else:
+        head_cls, head_txt = "sc-bad", f"{check.get('n_fail', 0)}/{n_judged} 点超差"
+    basis = check.get("基准") or "comm_lib.capacity"
+    antenna = check.get("天线", "")
+    formula = check.get("公式", "")
+    meta = (f"{_esc_html(head_txt)} · 最大偏差 "
+            f"{check.get('worst_decades', 0):+.2f} 数量级 · 比照基准：{_esc_html(basis)}")
+    if antenna:
+        meta += f" · {_esc_html(antenna)}"
+    if formula:
+        meta += f" · {_esc_html(formula)}"
+    return (
+        '<div class="sim-check">'
+        f'<div class="sc-head {head_cls}">📐 仿真↔理论逐点定量比对'
+        f'<span class="sc-meta">{meta}</span></div>'
+        '<table class="sc-table"><thead><tr><th>SNR (dB)</th>'
+        f'<th>{val_hdr}</th><th>{th_hdr}</th><th>偏差(数量级)</th>'
+        '<th>判定</th><th>说明</th></tr></thead>'
+        f"<tbody>{''.join(rows)}</tbody></table>"
+        '<div class="sc-note">偏差 = log10(仿真频谱效率/理论频谱效率)；容量与频谱效率'
+        '只相差带宽这一常数因子，故比对统一折到频谱效率口径。「未判」表示该点的'
+        '口径或带宽无法折算，不作通过/失败结论。</div>'
+        '</div>')
+
+
+def _cap_num(v) -> str:
+    """容量的数值列：频谱效率按 4 位小数，比特率按科学计数法。"""
+    if v is None:
+        return "—"
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return "—"
+    return f"{f:.4f}" if abs(f) < 1e5 else f"{f:.4e}"
+
+
+def _claims_section_html(claims: list, esc, chapter_no='Ⅵ') -> str:
+    """校验条目本地复算表：每条结论自报数值 vs 本地工具真跑结果，以工具为准。"""
+    if not claims:
+        return ""
+    rows = []
+    for c in claims:
+        status = c.get("轮次状态")
+        round_label = (f"第 {c['校验轮次']} 轮 · " if c.get("校验轮次") is not None else "") + (status or "轮次未知")
+        passed = c.get("passed")
+        if passed is True:
+            mark = '<span class="sc-ok">通过</span>' if c.get("依据") == "本地工具复算" else '<span class="sc-skip">模型认为通过</span>'
+        elif passed is False:
+            mark = '<span class="sc-bad">不通过</span>'
+        else:
+            mark = '<span class="sc-skip">未核实</span>'
+        tool = c.get("tool") or "none"
+        tool_txt = "—" if tool == "none" else esc(_TOOL_CN.get(tool, tool))
+        claimed = c.get("claimed")
+        local = c.get("本地复核")
+        rows.append(
+            f"<tr><td>{esc(str(c.get('claim', '')))}</td>"
+            f"<td>{esc(str(c.get('expert', '') or '—'))}</td>"
+            f"<td>{tool_txt}</td>"
+            f"<td>{esc('—' if claimed is None else str(claimed))}</td>"
+            f"<td>{esc('—' if local is None else str(local))}</td>"
+            f"<td>{mark}<br><small>{esc(round_label)}</small></td>"
+            f"<td style='color:var(--soft);font-size:12px;'>{esc(str(c.get('依据', '')))}<br>{esc(str(c.get('reason', '')))}</td></tr>")
+    current = [c for c in claims if c.get("轮次状态") == "本轮"]
+    unknown = sum(1 for c in claims if c.get("轮次状态") is None)
+    pending = [c for c in claims if c.get("passed") is False and c.get("轮次状态") == "历史（后续未逐条重查）"]
+    n_bad = sum(1 for c in current if c.get("passed") is False)
+    n_unverified = sum(1 for c in current if c.get("passed") is None)
+    n_proven = sum(1 for c in current if c.get("passed") is False and c.get("依据") == "本地工具复算")
+    return (
+        '\n  <section class="chapter">\n'
+        f'    <div class="ch-head"><span class="ch-no">{esc(chapter_no)}</span><h2>结论复核台账</h2>'
+        '<span class="ch-src">工具证据优先</span></div>\n'
+        f'    <div class="prose">台账共 {len(claims)} 条记录；当前轮 {len(current)} 条，其中 '
+        f'{n_bad} 条不通过（{n_proven} 条依据本地数值复算）、{n_unverified} 条未核实；历史未逐条重查的不通过记录 {len(pending)} 条，轮次未知 {unknown} 条。'
+        '历史记录不等于当前错误，未重查也不能视为已解决；模型判断与工具结论请按依据列区分。</div>\n'
+        '    <div style="max-width:100%;overflow-x:auto"><table class="sc-table"><thead><tr><th>待核结论</th><th>专家</th>'
+        '<th>复算工具</th><th>自报数值</th><th>工具输出</th><th>判定</th>'
+        '<th>依据</th></tr></thead>'
+        f"<tbody>{''.join(rows)}</tbody></table></div>\n"
+        '  </section>\n')
+
+
+_TOOL_CN = {"comm_lib": "通信算法库", "sympy_compute": "符号计算",
+            "sympy_check_equality": "恒等式校验", "run_python": "Python 沙箱"}
+
+
+def _citation_audit_html(audit, esc):
+    """Show the limited mechanical check without claiming semantic validation."""
+    if not isinstance(audit, dict) or not audit.get('items'):
+        return ''
+    labels = {'found': '记录存在', 'not_found': '本任务未定位到工具记录',
+              'metadata_mismatch': '记录字段与原文不一致'}
+    rows = []
+    for item in audit['items'][:40]:
+        details = ', '.join(item.get('mismatches') or [])
+        state = labels.get(item.get('state'), '未核查')
+        if item.get('ambiguous_context'):
+            state += '；原文有否定、历史或多编号表述，需人工判断'
+        rows.append('<li>编号 ' + esc(str(item.get('evidence_seq', ''))) + '：'
+                    + esc(state) + (('（' + esc(details) + '）') if details else '') + '</li>')
+    return ('<details class="appendix-item"><summary>系统证据编号形式核查</summary>'
+            '<div class="ap-body"><p>仅核对部分记录字段，不证明结论正确；未提及的引用未检查。</p><ul>'
+            + ''.join(rows) + '</ul></div></details>')
 
 
 def _origin_details_html(src: dict, esc) -> str:
@@ -926,7 +1268,7 @@ _STEP_NAMES = {"plan": "问题拆解", "literature": "文献调研", "experts": 
                "correction": "闭环修正", "verify": "综合校验", "compile": "报告统稿"}
 
 
-def _process_trace_html(steps, experts, literature, verdict, draft, esc) -> str:
+def _process_trace_html(steps, experts, literature, verdict, draft, esc, verify_chapter='Ⅴ') -> str:
     """附录：星型拓扑消息轨迹表 + 各环节材料体量与全文位置。"""
     parts = []
     rows = "\n".join(
@@ -958,7 +1300,7 @@ def _process_trace_html(steps, experts, literature, verdict, draft, esc) -> str:
     for e in experts:
         add(f"{e.get('expert')}_agent 论证原文", e.get("answer"),
             "全文见第Ⅲ章对应小节“原文全貌”")
-    add("综合校验意见", verdict, "全文见第Ⅴ章")
+    add("综合校验意见", verdict, "全文见第" + verify_chapter + "章")
     if draft:
         add("统稿正文（核心发现合计）",
             "".join(f.get("content", "") for f in draft.get("findings", [])),
@@ -1049,7 +1391,7 @@ table.plan th { background: #f5f7fa; color: #555; }
       <div class="flow-arrow">→</div>
       <div class="flow-node" style="border-color:#f57f17;background:#fffbf0;">
         <div class="icon">📚</div><div class="label">文献调研</div>
-        <div style="font-size:11px;color:#999;margin-top:4px;">公网 + 平台KB</div></div>
+        <div style="font-size:11px;color:#999;margin-top:4px;">来源见任务记录</div></div>
       <div class="flow-arrow">→</div>
       <div class="flow-node"><div class="icon">🧑‍🔬</div><div class="label">并行专家</div>
         <div style="font-size:11px;color:#999;margin-top:4px;">%(experts_line)s</div></div>

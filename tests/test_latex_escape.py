@@ -162,7 +162,7 @@ got = sanitize_math(bad_math)
 check("\\text 内下划线被转义", (BS + "text{PAPR" + BS + "_Margin}") in got, repr(got))
 check("\\text 外的真下标不受影响", "$P_" in got and (BS + "text{OBO}") in got, repr(got))
 check("不含 \\text 时零改动", sanitize_math("$a_b + c^2$") == "$a_b + c^2$")
-check("脱字符同样处理", (BS + "textasciicircum") in sanitize_math(BS + "text{a^b}"))
+check("脱字符同样处理", (BS + "textasciicircum") in sanitize_math("$" + BS + "text{a^b}$"))
 both = eaten(BS + "text{PAPR_Margin}")
 got2 = sanitize_math(both)
 check("被吃转义 + 非法下划线一次修好",

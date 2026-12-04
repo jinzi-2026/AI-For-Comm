@@ -16,9 +16,41 @@ env/
 *.tmp
 *.bak
 
-# 本地密钥（若你填入了真实 appKey，建议不要提交）
-# config.json
+# 本地密钥与平台配置（含 appKey，绝不入库）
+# 仓库只保留 config.example.json 作为模板；首次使用复制为 config.json 再填值：
+#   copy config.example.json config.json
+config.json
 
 # 系统
 .DS_Store
 Thumbs.db
+
+# 平台知识库本地副本（约 1GB，来自平台导出；索引 search.sqlite3 由 core/local_assets.build_index 重建）
+# 仅保留 skills 子目录（体积小、含本地新增的 Verilog 技能）
+platform_assets/bailian/*.json
+platform_assets/bailian/*.sqlite3
+platform_assets/bailian/chunk-parts-*/
+
+# 运行产物与日志
+outputs/
+logs/
+*.zip
+
+# 本地素材与参考副本（体积大，不入库）
+51miz-*/
+AI For Comm PPT/
+reference_projects/
+roadshow_design/
+working files/
+%SystemDrive%/
+
+# 部署产物：modelscope_upload 是打包后的上传包；modelscope_private 里混有 Windows 缓存目录
+deployment/modelscope_upload/
+deployment/modelscope_private/%SystemDrive%/
+deployment/.venv-test/
+
+# 路演用生成图（根目录大图，按需手动加入）
+/closing_signal_loop.png
+/cover_manifold.png
+/human_feedback_loop.png
+/ldpc_wave_concept.png

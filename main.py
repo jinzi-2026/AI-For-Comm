@@ -12,6 +12,7 @@ import sys
 import os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+from core import providers
 from core.agent_node import AgentNode
 from core.message_bus import MessageBus
 from core.orchestrator import Orchestrator
@@ -33,7 +34,7 @@ def build_agents(bus: MessageBus) -> dict:
         agent_code = cfg.get("agentCode", "")
         agent_version = cfg.get("agentVersion", "")
 
-        if not (agent_code and agent_version):
+        if providers.is_platform(cfg) and not (agent_code and agent_version):
             log.info("main.build", agent=name, status="no_config")
             continue
 

@@ -1,30 +1,52 @@
 {% extends "base.html" %}
-{% block title %}对话问答{% endblock %}
-{% block page_title %}对话问答{% endblock %}
-{% block page_sub %}快问快答 · 自动路由专家{% endblock %}
+{% block title %}{{ '问道 · 专家对话' if workspace_mode == 'agent' else 'Studio · 自由探索' if workspace_mode == 'assistant' else '连接思想，重构通信的未来' }}{% endblock %}
+{% block head_libs %}{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/workspace.css') }}">{% endblock %}
 {% block content %}
-<div class="hero">
-  <h3>给一个科研问题，自动产出一份经过校验的研究报告</h3>
-  <p>七位通信专家智能体协同工作 · 平台自动路由最合适的专家即时回答</p>
-</div>
-<div class="expert-grid" id="expertGrid"></div>
-
-<div class="chat-stream" id="chatStream"></div>
-
-<div class="chat-input-wrap">
-  <div class="glass chat-box">
-    <textarea id="chatInput" placeholder="输入通信领域问题，回车发送 / Shift+回车换行…"></textarea>
-    <div class="row">
-      <div class="quick-tags">
-        <button class="qt" type="button" onclick="fillChat('BPSK 在 AWGN 信道下的误码率理论推导与仿真验证')">BPSK 误码率推导</button>
-        <button class="qt" type="button" onclick="fillChat('香农信道容量公式怎么理解？')">香农信道容量</button>
-        <button class="qt" type="button" onclick="fillChat('5G 随机接入流程的信令是怎样的？')">5G 随机接入信令</button>
-      </div>
-      <button class="btn btn-primary" id="chatSend">发送</button>
+<section class="landing" id="landing" aria-label="AI for Comm 产品首页" {% if workspace_mode %}hidden{% endif %}>
+  <div class="landing-hero">
+    <div class="hero-ambient" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="landing-copy">
+      <div class="hero-brandline"><span>AI FOR COMM<span class="hero-brand-caption">通信科学的智能研究工作空间</span></span></div>
+      <h1>连接思想，<br>重构通信的<span>未来。</span></h1>
+      <p>让知识、推理与计算在这里相遇。<br>从一个问题出发，探索通信科学的更多可能。</p>
+      <div class="landing-actions"><a href="/studio" class="button primary">开始探索<svg><use href="#i-arrow"/></svg></a><a href="/research" class="landing-secondary">观察协作研究 <span>↗</span></a></div>
+      <div class="landing-caption"><span class="signal-dot"></span> 由你提出问题，由你决定如何探索。</div>
+    </div>
+    <div class="information-scene" id="informationScene">
+      <canvas id="informationCanvas" aria-label="可拖拽旋转的三维信息流形：连续弯曲的信息曲面与流动的通信节点"></canvas>
+      <div class="scene-label scene-label-top"><span class="signal-dot"></span> INFORMATION MANIFOLD</div>
+      <div class="scene-coordinate">RESEARCH / CONNECTED<br>KNOWLEDGE · REASONING · COMPUTE</div>
+      <div class="scene-bottom"><span id="modelHint">拖动，探索信息的另一种形态</span><div><button type="button" id="pauseModel" aria-label="暂停三维动画">暂停</button><button type="button" id="resetModel" aria-label="重置三维视角">重置视角</button></div></div>
     </div>
   </div>
-</div>
+  <div class="hero-scroll-cue"><span>三种方式，同一份好奇心</span><i></i><span class="mono">SCROLL TO DISCOVER</span></div>
+  <div class="mode-entrances" aria-label="三种研究模式">
+    <a href="/experts" class="entry-card"><span class="entry-number">01 / COUNSEL</span><svg><use href="#i-counsel"/></svg><h2>问道</h2><p>选择一位专家，围绕一个问题持续深入。</p><span class="entry-action">与专家对话 <b>↗</b></span></a>
+    <a href="/studio" class="entry-card featured"><span class="entry-number">02 / STUDIO</span><svg><use href="#i-studio"/></svg><h2>自由探索</h2><p>自由对话，需要时亲手调用一项科研能力。</p><span class="entry-action">开始一段对话 <b>↗</b></span></a>
+    <a href="/research" class="entry-card"><span class="entry-number">03 / ODYSSEY</span><svg><use href="#i-odyssey"/></svg><h2>远征</h2><p>让多位 Agent 协作，在星图中追踪研究进程。</p><span class="entry-action">进入协作网络 <b>↗</b></span></a>
+  </div>
+  <section class="home-capabilities" aria-label="平台能力">
+    <div class="capability-intro"><span class="section-eyebrow">FROM INFORMATION TO INSIGHT</span><h2>从信息，走向洞见。</h2><p>连接专业知识、计算工具与可追溯的研究过程。<br>能力为你所用，决定始终由你做出。</p><a href="/studio">了解你的研究方式 <span>↗</span></a></div>
+    <div class="capability-chain"><div><span>01</span><b>知识</b><small>文献 · 协议 · 专业经验</small></div><i></i><div><span>02</span><b>推理</b><small>数学 · 硬件 · 通信工程</small></div><i></i><div><span>03</span><b>验证</b><small>仿真 · 校验 · 证据记录</small></div></div>
+  </section>
+  <footer class="landing-footer"><span>AI FOR COMM. <span class="footer-muted">通信科学 · 开放探索</span></span><div><a href="/reports">报告档案</a><a href="/monitor">运行观察</a><a href="/settings">连接你的模型</a></div></footer>
+</section>
+<section class="chat-shell" id="chatShell" {% if not workspace_mode %}hidden{% endif %} aria-label="{{ '专家对话空间' if workspace_mode == 'agent' else '自由探索空间' }}">
+  <aside class="conversation-sidebar" id="conversationSidebar">
+    <button type="button" class="new-conversation" id="newSession"><svg><use href="#i-plus"/></svg>新对话</button>
+    <div class="sidebar-section-head"><span>项目空间</span><button class="icon-button" id="newProject" aria-label="新建项目"><svg><use href="#i-plus"/></svg></button></div>
+    <div class="project-list" id="projectList"></div>
+    <div class="sidebar-section-head"><span>最近对话</span></div><div class="session-list" id="sessionList"></div>
+    <div class="conversation-sidebar-foot"><a href="/reports"><svg><use href="#i-file"/></svg>报告与产物</a><a href="/monitor"><svg><use href="#i-layers"/></svg>运行观察</a></div>
+  </aside>
+  <div class="chat-main">
+    <header class="chat-header"><button class="icon-button" id="toggleHistory" aria-label="展开或收起对话记录" aria-expanded="true"><svg><use href="#i-menu"/></svg></button><h1 id="chatTitle">{{ '问道' if workspace_mode == 'agent' else '自由探索' }}</h1><span id="chatModelLabel">{{ '一位专家，连续讨论' if workspace_mode == 'agent' else '按需选用 Skill' }}</span><button class="trace-toggle" id="toggleInspector" aria-expanded="false"><svg><use href="#i-activity"/></svg><span>过程与证据</span><i id="runIndicator"></i></button></header>
+    <div class="chat-scroll" id="chatScroll"><div class="chat-welcome" id="chatWelcome"><span class="welcome-icon"><svg><use href="#i-{{ 'counsel' if workspace_mode == 'agent' else 'studio' }}"/></svg></span><h2 id="welcomeTitle">{{ '今天，想与谁深入探讨？' if workspace_mode == 'agent' else '今天，想探索什么？' }}</h2><p id="welcomeDescription">{{ '选择一位专家，在连续对话中让问题逐渐清晰。' if workspace_mode == 'agent' else '直接开始对话，需要科研能力时点击下方的加号。' }}</p></div><div id="conversation" class="conversation" aria-live="polite"></div></div>
+    <div class="composer-area"><div id="expertPicker"></div><div id="modePanel"></div><div class="composer-disclaimer">AI 可能出错，请核对重要信息。</div></div>
+  </div>
+  <aside class="inspector" id="inspector" hidden aria-label="过程与证据"><div class="inspector-head"><h2>过程与证据</h2><span id="inspectorStatus">待命</span><button type="button" class="icon-button" id="closeInspector" aria-label="关闭过程面板"><svg><use href="#i-close"/></svg></button></div><div class="inspector-tabs"><button class="active" data-inspector="trace">运行</button><button data-inspector="evidence">证据 <span id="evidenceCount"></span></button><button data-inspector="runs">记录 <span id="runCount"></span></button><button data-inspector="memory">记忆</button><button data-inspector="documents">资料</button></div><div class="inspector-body" id="inspectorBody"></div></aside>
+</section>
+<dialog class="modal" id="modal"><form method="dialog" class="modal-shell"><div class="modal-head"><h2 id="modalTitle">新建项目</h2><button class="icon-button" value="cancel" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div><div id="modalBody"></div><div class="modal-actions"><button class="button secondary" value="cancel">取消</button><button type="button" class="button primary" id="modalConfirm">创建</button></div></form></dialog>
 {% endblock %}
-{% block scripts %}
-<script src="{{ url_for('static', filename='js/chat.js') }}"></script>
-{% endblock %}
+{% block scripts %}{% if not workspace_mode %}<script src="{{ url_for('static', filename='js/information-model.js') }}"></script>{% endif %}<script src="{{ url_for('static', filename='js/workspace.js') }}"></script>{% endblock %}

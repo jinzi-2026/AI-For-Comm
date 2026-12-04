@@ -14,6 +14,7 @@
 用法：把各 Agent 的产出收集成 {agent_name: text}，调 compile_report() 生成汇报。
 """
 from core.agent_node import AgentNode
+from core import providers
 from core.config import AGENTS
 
 
@@ -24,7 +25,7 @@ class ReportAgent(AgentNode):
 
     def __init__(self, bus=None):
         cfg = AGENTS.get("report_agent", {})
-        if not cfg.get("agentCode") or not cfg.get("agentVersion"):
+        if providers.is_platform(cfg) and (not cfg.get("agentCode") or not cfg.get("agentVersion")):
             raise ValueError(
                 "report_agent 未配置 agentCode/agentVersion。\n"
                 "请先在 OpenTrek 控制台创建 report_agent"
@@ -33,8 +34,8 @@ class ReportAgent(AgentNode):
             )
         super().__init__(
             name="report_agent",
-            agent_code=cfg["agentCode"],
-            agent_version=cfg["agentVersion"],
+            agent_code=cfg.get("agentCode", ""),
+            agent_version=cfg.get("agentVersion", ""),
             kb_ids=cfg.get("kbIds", []),
             bus=bus,
         )

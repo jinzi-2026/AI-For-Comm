@@ -26,8 +26,19 @@ print("[1] 语法编译通过:", len(files), "个文件")
 import agents.sim_agent, agents.report_agent, agents.math_agent
 import agents.comm_agent, agents.hw_agent, agents.verify_agent
 print("[2] 六个 Agent 子类导入通过")
-assert agents.sim_agent.SIM_PYTHON == sys.executable, "SIM_PYTHON 应跟随本机解释器"
-print("[2.1] SIM_PYTHON =", agents.sim_agent.SIM_PYTHON)
+
+# 原本断言 agents.sim_agent.SIM_PYTHON == sys.executable。该常量已随重构删除：
+# 仿真执行统一收到 tools/sim_tools.execute_python_code，解释器在**调用时**取
+# sys.executable，比模块级常量更准（常量在解释器被换掉后就过期了）。
+# 所以直接跑一遍，看真实链路用的是不是当前解释器——这才是要守的不变量。
+from tools.sim_tools import execute_python_code
+
+_probe = execute_python_code("import sys\nprint(sys.executable)")
+assert _probe.get("ok"), f"仿真执行器跑不通: {_probe.get('stderr', '')[:200]}"
+_reported = _probe["stdout"].strip().splitlines()[-1].strip()
+assert _reported == sys.executable, \
+    f"仿真用的解释器不是当前解释器: 实际 {_reported!r} / 期望 {sys.executable!r}"
+print("[2.1] 仿真执行器使用当前解释器 =", _reported)
 
 from tools.sim_tools import extract_python_code
 

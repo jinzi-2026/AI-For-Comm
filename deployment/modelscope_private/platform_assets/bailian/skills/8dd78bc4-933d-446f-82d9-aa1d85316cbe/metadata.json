@@ -1,0 +1,50 @@
+{
+  "creator": {
+    "gmtCreate": null,
+    "gmtModified": null,
+    "id": null,
+    "name": "周行远",
+    "outerId": null,
+    "source": null,
+    "tenant": null,
+    "uniqueCode": "33d1023218b94edd9b3fe351a133e22c"
+  },
+  "description": "通信链路蒙特卡洛仿真五步法。当智能体需要产出 BER/信道容量/调制性能等数值仿真结论时启用：强制\"方案→代码→真执行→理论对比→出图\"五步闭环，禁止交付没有真实运行过的代码。适用于 BPSK/QPSK/QAM/OFDM 的 AWGN 与衰落信道仿真、信道容量曲线、信道编码性能验证。",
+  "exampleQuestions": null,
+  "feature": null,
+  "gmtCreate": "2026-09-02T10:34:21.009+00:00",
+  "gmtModified": "2026-09-02T10:34:21.009+00:00",
+  "id": 344,
+  "installStatus": null,
+  "labels": null,
+  "masterFlag": true,
+  "modifier": {
+    "gmtCreate": null,
+    "gmtModified": null,
+    "id": null,
+    "name": "周行远",
+    "outerId": null,
+    "source": null,
+    "tenant": null,
+    "uniqueCode": "33d1023218b94edd9b3fe351a133e22c"
+  },
+  "name": "sim-five-step-method",
+  "newVersionFlag": null,
+  "scanReport": {
+    "filePath": "agent/skill-files/7967e98c-2bb3-4b53-9475-b7ba1657d59f/sim-five-step-method.zip",
+    "insecurityReasons": [],
+    "securityStatus": true
+  },
+  "shareWorkspaces": null,
+  "skillAlias": "仿真五步法",
+  "skillCategory": "workspace",
+  "skillCode": "8dd78bc4-933d-446f-82d9-aa1d85316cbe",
+  "skillMd": "---\r\nname: sim-five-step-method\r\ndescription: 通信链路蒙特卡洛仿真五步法。当智能体需要产出 BER/信道容量/调制性能等数值仿真结论时启用：强制\"方案→代码→真执行→理论对比→出图\"五步闭环，禁止交付没有真实运行过的代码。适用于 BPSK/QPSK/QAM/OFDM 的 AWGN 与衰落信道仿真、信道容量曲线、信道编码性能验证。\r\n---\r\n\r\n# 仿真五步法（真执行闭环）\r\n\r\n## 何时使用\r\n\r\n用户/上游任务要求给出通信系统数值仿真结果（误码率曲线、信道容量、中断概率、分集增益等），且结论需要与理论公式对照验证时。\r\n\r\n## 五步流程（必做，缺一不可）\r\n\r\n1. **【方案】** 一行写明仿真场景与参数：调制方式、SNR/Eb-N0 范围与步进、蒙特卡洛符号数、随机种子\r\n2. **【代码】** 输出完整可运行的 Python 代码（numpy 实现），关键参数注释含义；出图用 `plt.savefig('xxx.png')`，禁止 `plt.show()`\r\n3. **【真执行】** 代码必须真实运行（本地执行环境/工具），记录退出码与标准输出——**禁止交\"没跑过的代码\"**\r\n4. **【理论对比】** 仿真结果与理论公式同图对比（如 BPSK 理论 Pe = Q(√(2·Eb/N0))），偏差 >10% 必须分析原因\r\n5. **【出图】** 输出 semilogy 曲线 PNG，图例标注\"仿真\"与\"理论\"两条曲线\r\n\r\n## 输出格式（按序）\r\n\r\n- ```python 代码块（优先带围栏；若通道禁围栏，从 import 行起手、每个章节用【】标记分隔）\r\n- 【运行结果】关键 SNR 点的实测值 vs 理论值对照表\r\n- 【对比结论】一句话偏差分析（是否吻合、原因）\r\n- 【图】PNG 图片路径\r\n\r\n## 硬约束\r\n\r\n- 目标 BER 低于 1e-3 时蒙特卡洛符号数至少 1e5，并注明随机种子保证可复现\r\n- 理论公式必须注明出处（如 Proakis 2001, Eq. (5.2-42)）\r\n- SNR 一律用 dB，dB↔线性换算显式给出（10^(dB/10)），Eb/N0 ↔ Es/N0 按调制阶数换算\r\n- 编造运行结果一律视为不合格；执行失败时修正代码重新执行，不得虚构成功\r\n\r\n## 协作\r\n\r\n仿真完成后把代码+运行结果送校验环节做四项清单检查（量纲/单调性/特殊值代入/文献对照）；收到【不通过】按反馈修正代码后**重新执行**再提交新结果。\r\n\r\n## 本地执行环境说明（给编排端）\r\n\r\n平台智能体无文件系统：代码提取、真实执行、图表回收由本地流水线完成（tools/sim_tools：临时目录隔离、无窗口绘图后端、中文字体预置、PNG 自动嵌入报告），执行结果回灌智能体完成第 4~5 步。\r\n",
+  "skillRefs": null,
+  "skillType": "FILE",
+  "skillVersion": "1788345261009",
+  "status": "PUBLISHED",
+  "tenant": "baseline",
+  "workspaceCode": "7a16c98f-9eb0-4ca4-8dc1-14f649ae17bf",
+  "zipUrl": "http://10.128.203.183:30017/minio-test/agent/skill-files/7967e98c-2bb3-4b53-9475-b7ba1657d59f/sim-five-step-method.zip"
+}

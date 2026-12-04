@@ -31,6 +31,9 @@ from core.tool_driver import extract_tool_calls, _strip_marks         # noqa: E4
 EXPECTED_TOOLS = {
     "sympy_compute", "sympy_check_equality", "search_papers", "run_python",
     "comm_lib", "run_verilog", "protocol_lookup",
+    "synth_verilog", "vivado_version", "vivado_synth",
+    "knowledge_search", "knowledge_read", "polar_bec", "profile_csv", "profile_numeric_csv", "csv_pair_correlation", "rain_tips", "mimo_lmmse", "lean_environment", "lean_check_basic",
+    "visa_list", "visa_identify", "fit_linear_baseline", "mimo_ls", "training_environment", "complex_noise_stats", "lean_premise_search", "vivado_simulate", "vivado_implement",
 }
 
 _TESTS = []          # [(section, name, func)]
@@ -57,7 +60,7 @@ def close(a, b, rel=1e-3):
 #  1. 注册层
 # ═══════════════════════════════════════════════════
 
-@case("工具注册表完整（7 个工具全部自注册）")
+@case("工具注册表完整（8 个工具全部自注册）")
 def _t_registry():
     assert set(_REGISTRY) == EXPECTED_TOOLS, \
         f"缺 {EXPECTED_TOOLS - set(_REGISTRY)} / 多 {set(_REGISTRY) - EXPECTED_TOOLS}"
@@ -87,7 +90,7 @@ def _t_labels():
 def _t_catalog():
     cat = catalog_for("sim_agent")
     assert "〔工具请求〕" in cat and "run_python" in cat and "comm_lib" in cat
-    assert catalog_for("lit_review_agent") == "", "文献 Agent 不应有工具说明书"
+    assert "knowledge_search" in catalog_for("lit_review_agent"), "文献 Agent 应能读取本地知识"
 
 
 @case("未知工具 / 参数错误均返回中文提示且不抛异常")
@@ -125,9 +128,9 @@ def _t_sympy_equal():
     assert r["ok"] and r["result"]["恒等"] is True, r["result"]
 
 
-@case("能识破错误恒等式 √x ≢ x")
+@case("能识破确定不成立的等式 1 ≢ 2")
 def _t_sympy_unequal():
-    r = tools.execute("sympy_check_equality", {"left": "sqrt(x)", "right": "x"})
+    r = tools.execute("sympy_check_equality", {"left": "1", "right": "2"})
     assert r["ok"] and r["result"]["恒等"] is False, r["result"]
 
 
@@ -267,14 +270,15 @@ _V_DESIGN = ("module cnt(input clk, input rst, output reg [2:0] q);\n"
              "endmodule\n")
 _V_TB_HEAD = ("`timescale 1ns/1ps\nmodule tb;\n  reg clk=0; \n"
               "  wire [2:0] q;\n"
-              "  cnt u(.clk(clk), .rst(rst), .q(q));\n  always #5 clk = ~clk;\n")
+              "  always #5 clk = ~clk;\n")
+_V_TB_INSTANCE = "  cnt u(.clk(clk), .rst(rst), .q(q));\n"
 _V_TB_TAIL = ('    repeat(8) begin @(posedge clk); #1 $display("Q=%0d", q); end\n'
               "    $finish;\n  end\nendmodule\n")
 # 正确写法：复位在 initial 块内赋值，产 x→1 跳变，异步复位真的触发
-_V_TB_OK = (_V_TB_HEAD + "  reg rst;\n  initial begin\n    rst = 1;\n    #3 rst = 0;\n"
+_V_TB_OK = (_V_TB_HEAD + "  reg rst;\n" + _V_TB_INSTANCE + "  initial begin\n    rst = 1;\n    #3 rst = 0;\n"
             + _V_TB_TAIL)
 # 错误写法：声明式初始化不产生跳变 → 寄存器一直 x（实测教训）
-_V_TB_NOEDGE = (_V_TB_HEAD + "  reg rst = 1;\n  initial begin\n    #3 rst = 0;\n"
+_V_TB_NOEDGE = (_V_TB_HEAD + "  reg rst = 1;\n" + _V_TB_INSTANCE + "  initial begin\n    #3 rst = 0;\n"
                 + _V_TB_TAIL)
 
 

@@ -80,6 +80,12 @@ def protocol_lookup(query: str, top_k: int = 3):
         }
 
     # 本地无命中 → 公网学术检索兜底
+    from core.execution import before_tool, after_tool
+    args = {"query": str(query), "max_results": k}
+    blocked = before_tool("search_papers", args, "")
+    if blocked is not None:
+        after_tool("search_papers", args, blocked, "")
+        return {"来源": "无", "说明": "本地无命中且本次关闭公网检索。"}
     from core.lit_search import search_literature, format_references
     papers = search_literature(f"3GPP {query}", max_results=k)
     if not papers:

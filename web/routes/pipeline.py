@@ -1,17 +1,24 @@
-# -*- coding: utf-8 -*-
-"""科研任务路由 — 流水线启动 + SSE 实时进度"""
-import json
-import uuid
-import threading
-import time
-from queue import Queue, Empty
-from flask import Blueprint, request, jsonify, render_template, Response
-from web.routes.helpers import get_pipeline
+"""科研页面沿用原接口，任务交由持久化运行服务管理。"""
+import re
+from flask import Blueprint, jsonify, render_template, request
+
+from core.skills import normalize_run_input
+from core.workspace import WorkspaceError
+from web.routes.workspace import (check_origin, cursor, event_response, get_service,
+                                  json_body, legacy_artifacts, text)
+
 
 pipeline_bp = Blueprint("pipeline", __name__)
 
-# 任务存储：{task_id: {"queue": Queue, "result": dict|None, "status": str}}
-_tasks = {}
+
+def _verdict_level(verdict):
+    from core.verdict import verdict_level
+    return verdict_level(verdict)
+
+
+@pipeline_bp.errorhandler(WorkspaceError)
+def pipeline_error(error):
+    return jsonify({"error": str(error)}), error.status
 
 
 @pipeline_bp.route("/research")
@@ -21,103 +28,45 @@ def research_page():
 
 @pipeline_bp.route("/api/pipeline/start", methods=["POST"])
 def start_pipeline():
-    """启动科研流水线任务"""
-    data = request.get_json(force=True)
-    topic = data.get("topic", "").strip()
-    if not topic:
-        return jsonify({"error": "课题不能为空"}), 400
-
-    task_id = str(uuid.uuid4())[:8]
-    _tasks[task_id] = {
-        "queue": Queue(),
-        "result": None,
-        "status": "running",
-        "started_at": time.time(),
-    }
-
-    # 后台线程运行流水线
-    def run_task():
-        task = _tasks[task_id]
-        q = task["queue"]
-
-        def on_progress(step_id, step_name, status, detail=""):
-            q.put({
-                "event": "progress",
-                "step_id": step_id,
-                "step_name": step_name,
-                "status": status,
-                "detail": detail,
-            })
-
-        try:
-            pipeline = get_pipeline()
-            result = pipeline.run(topic, on_progress=on_progress)
-            task["result"] = result
-            task["status"] = "done"
-            q.put({"event": "complete", "report_path": result.get("report_path", "")})
-        except Exception as e:
-            task["status"] = "error"
-            q.put({"event": "error", "message": str(e)[:300]})
-        finally:
-            q.put({"event": "end"})
-
-    t = threading.Thread(target=run_task, daemon=True)
-    t.start()
-
-    return jsonify({"task_id": task_id})
+    check_origin()
+    data = json_body()
+    topic = text(data, "topic", 2000)
+    service = get_service()
+    payload = normalize_run_input({**data, "question": topic, "operation": "research",
+                                   "latex": data.get("latex", True)}, {"mode": "auto", "agent": None})
+    project_id = data.get("project_id")
+    if project_id is not None:
+        if not isinstance(project_id, str) or not re.fullmatch(r"[0-9a-f]{32}", project_id):
+            raise WorkspaceError("项目标识无效。")
+        project = service.store.get_project(project_id)
+    else:
+        if payload.get("use_project_memory") or payload.get("use_project_knowledge"):
+            raise WorkspaceError("使用已有项目记忆或资料时，请先选择项目。")
+        project = service.store.create_project(topic[:120])
+    session = service.store.create_session(project["id"], topic[:120], "auto")
+    run = service.submit(session["id"], payload)
+    return jsonify({"task_id": run["id"], "project_id": project["id"], "session_id": session["id"]})
 
 
 @pipeline_bp.route("/api/pipeline/progress/<task_id>")
 def pipeline_progress(task_id):
-    """SSE 端点：实时推送进度事件"""
-    task = _tasks.get(task_id)
-    if not task:
-        return jsonify({"error": "任务不存在"}), 404
-
-    def generate():
-        q = task["queue"]
-        while True:
-            try:
-                msg = q.get(timeout=120)
-            except Empty:
-                # 超时心跳
-                yield "data: {}\n\n"
-                continue
-
-            if msg.get("event") == "end":
-                yield f"data: {json.dumps(msg, ensure_ascii=False)}\n\n"
-                break
-            yield f"data: {json.dumps(msg, ensure_ascii=False)}\n\n"
-
-    return Response(
-        generate(),
-        mimetype="text/event-stream",
-        headers={
-            "Cache-Control": "no-cache",
-            "X-Accel-Buffering": "no",
-            "Connection": "keep-alive",
-        },
-    )
+    after, _ = cursor()
+    return event_response(get_service(), task_id, after, legacy=True)
 
 
 @pipeline_bp.route("/api/pipeline/result/<task_id>")
 def pipeline_result(task_id):
-    """获取任务结果"""
-    task = _tasks.get(task_id)
-    if not task:
-        return jsonify({"error": "任务不存在"}), 404
-
-    if task["status"] == "running":
-        return jsonify({"status": "running"})
-    elif task["status"] == "error":
-        return jsonify({"status": "error"})
-    else:
-        result = task["result"]
-        return jsonify({
-            "status": "done",
-            "topic": result.get("topic"),
-            "verdict": result.get("verdict", "")[:200],
-            "elapsed": result.get("elapsed"),
-            "report_path": result.get("report_path", ""),
-            "experts_count": len(result.get("experts", [])),
-        })
+    task = get_service().store.get_run(task_id)
+    if task["status"] in {"error", "cancelled", "interrupted"}:
+        return jsonify({"status": "error", "message": task.get("error") or "任务已停止。"})
+    if task["status"] != "done":
+        return jsonify({"status": "running", "run_status": task["status"],
+                        "approvals": task["approvals"]})
+    result = task["result"] or {}
+    verdict = result.get("verdict", "") or ""
+    return jsonify({
+        "status": "done", "topic": result.get("topic"),
+        "verdict_level": _verdict_level(verdict), "verdict": verdict[:200],
+        "elapsed": result.get("elapsed"), "experts_count": len(result.get("experts", [])),
+        **legacy_artifacts(result),
+    })

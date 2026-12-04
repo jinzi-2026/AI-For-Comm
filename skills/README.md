@@ -8,5 +8,9 @@
   搭载于报告 Agent 的文本汇报场景
 - `research-report-aesthetic/` —— 科研报告高审美排版规范（靛蓝瓷主题），
   搭载于报告渲染引擎（本地 HTML 排版即按此规范实现）
+- `verilog-rtl-coding-guide/` —— 可综合 Verilog 编码规范与交付前自查清单（本地新增，仅直连模式用，
+  hw_agent 通过 `local_skill_read` 读取；副本位于 `platform_assets/bailian/skills/5c3e9a10-…-01/`）
+- `verilog-selfcheck-testbench/` —— 可被流水线判定的自检 testbench 规范（`RESULT: PASS/FAIL` 结论行，
+  同上，副本 `…-02/`）。两处副本需手动保持一致
 
 上传平台的注意事项：文件上传入口实际要求 .zip 包（包根目录放 SKILL.md），直传 .md 会安全扫描失败。

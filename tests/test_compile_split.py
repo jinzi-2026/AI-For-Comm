@@ -112,9 +112,11 @@ def case_digest_fails():
     pipe = make_pipeline(handler)
     draft = pipe._compile_report(PLAN, LITERATURE, EXPERTS, VERDICT)
     check("分节全失败仍产出 draft", bool(draft))
-    check("分节按 COMPILE_ATTEMPTS 重试",
-          len([c for c in calls if "分节统稿子任务" in c]) == 4,
-          f"分节调用 {len([c for c in calls if '分节统稿子任务' in c])} 次")
+    # 期望值跟着 COMPILE_ATTEMPTS 走：断言写死 4 会在调大重试预算时变成假失败
+    want = len(EXPERTS) * P.COMPILE_ATTEMPTS
+    got = len([c for c in calls if "分节统稿子任务" in c])
+    check("分节按 COMPILE_ATTEMPTS 重试", got == want,
+          f"分节调用 {got} 次，期望 {len(EXPERTS)}位专家 × {P.COMPILE_ATTEMPTS}次 = {want}")
     check("失败节退化为原文直录",
           draft and all(f.get("degraded") for f in draft["findings"]))
     check("原文直录保留 1000 字以上",

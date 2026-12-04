@@ -14,6 +14,7 @@
   6. 拿到 agentCode + agentVersion 后填入 core/config.py 的 AGENTS['comm_agent']
 """
 from core.agent_node import AgentNode
+from core import providers
 from core.config import AGENTS
 
 
@@ -28,7 +29,7 @@ class CommAgent(AgentNode):
 
     def __init__(self, bus=None):
         cfg = AGENTS.get("comm_agent", {})
-        if not cfg.get("agentCode") or not cfg.get("agentVersion"):
+        if providers.is_platform(cfg) and (not cfg.get("agentCode") or not cfg.get("agentVersion")):
             raise ValueError(
                 "comm_agent 未配置 agentCode/agentVersion。\n"
                 "请先在 OpenTrek 控制台创建 comm_agent（参考本文件顶部注释），\n"
@@ -36,8 +37,8 @@ class CommAgent(AgentNode):
             )
         super().__init__(
             name="comm_agent",
-            agent_code=cfg["agentCode"],
-            agent_version=cfg["agentVersion"],
+            agent_code=cfg.get("agentCode", ""),
+            agent_version=cfg.get("agentVersion", ""),
             kb_ids=cfg.get("kbIds", []),
             bus=bus,
         )

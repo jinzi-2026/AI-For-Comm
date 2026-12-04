@@ -10,6 +10,8 @@
 import json
 import traceback
 
+from core.logger import log
+
 # 全局注册表：{tool_name: {"desc": str, "params": dict, "handler": callable}}
 _REGISTRY = {}
 
@@ -19,27 +21,63 @@ _REGISTRY = {}
 # 是驱动器确定性预跑（core/tool_driver.preflight_calls）的必需手段 ——
 # 此前只靠模型自愿申请，实测 tool.executed 为 0，专家回答退化成纯文本心算。
 TOOL_PERMISSIONS = {
-    "math_agent":      ["sympy_compute", "sympy_check_equality", "comm_lib",
+    "math_agent":      ["knowledge_search", "knowledge_read", "polar_bec", "complex_noise_stats", "sympy_compute", "sympy_check_equality", "comm_lib",
                         "protocol_lookup", "search_papers"],
-    "sim_agent":       ["run_python", "comm_lib", "sympy_compute",
+    "sim_agent":       ["knowledge_search", "knowledge_read", "polar_bec", "mimo_ls", "mimo_lmmse", "ofdm_pilot_ls", "channel_estimation_metrics", "csi_snapshot_summary", "complex_noise_stats", "run_python", "comm_lib", "sympy_compute",
                         "protocol_lookup", "search_papers"],
-    "hw_agent":        ["run_verilog", "comm_lib", "sympy_compute",
+    "hw_agent":        ["knowledge_search", "knowledge_read", "run_verilog", "synth_verilog", "vivado_version", "vivado_simulate", "vivado_synth", "vivado_implement", "comm_lib", "sympy_compute",
                         "protocol_lookup", "search_papers"],
-    "comm_agent":      ["protocol_lookup", "comm_lib", "sympy_compute",
+    "comm_agent":      ["knowledge_search", "knowledge_read", "mimo_ls", "mimo_lmmse", "ofdm_pilot_ls", "channel_estimation_metrics", "csi_snapshot_summary", "protocol_lookup", "comm_lib", "sympy_compute",
                         "search_papers"],
-    "verify_agent":    ["sympy_check_equality", "sympy_compute", "run_python",
+    "verify_agent":    ["read_tool_evidence", "knowledge_search", "knowledge_read", "lean_environment", "lean_check_basic", "polar_bec", "complex_noise_stats", "channel_estimation_metrics", "profile_csv", "profile_numeric_csv", "csv_pair_correlation", "time_series_quality", "align_observations", "rainfall_pair_metrics", "validate_group_split", "validate_window_split", "sympy_check_equality", "sympy_compute", "run_python",
                         "comm_lib", "protocol_lookup", "search_papers"],
-    "lit_review_agent": [],  # 文献Agent本身即检索器，内部已直调工具，无需再挂
+    "lit_review_agent": ["knowledge_search", "knowledge_read"],
+    "data_agent": ["knowledge_search", "knowledge_read", "profile_csv", "profile_numeric_csv", "csv_pair_correlation", "rain_tips", "align_observations", "time_series_quality", "validate_group_split", "validate_window_split", "rainfall_pair_metrics", "rainfall_window_summary", "csi_snapshot_summary", "run_python", "sympy_compute"],
+    "instrument_agent": ["knowledge_search", "knowledge_read", "visa_list", "visa_identify", "comm_lib", "protocol_lookup"],
+    "model_agent": ["knowledge_search", "knowledge_read", "training_environment", "fit_linear_baseline", "validate_group_split", "validate_window_split", "run_python", "sympy_compute"],
+    "lean_agent": ["knowledge_search", "knowledge_read", "lean_environment", "lean_premise_search", "lean_check_basic", "sympy_compute"],
 }
 
 # 工具中文短名（给前端/日志展示用，长描述见 desc）
 TOOL_LABELS = {
+    "read_tool_evidence":   "本次任务工具证据回查",
+    "knowledge_search":    "本地科研知识检索",
+    "knowledge_read":      "知识来源上下文读取",
+    "lean_environment":     "Lean 工具链检查",
+    "lean_check_basic":     "Lean 基础命题检查",
+    "lean_premise_search":  "Lean 核心引理候选检索",
+    "polar_bec":           "BEC 极化递归",
+    "mimo_ls":             "MIMO 导频最小二乘估计",
+    "mimo_lmmse":          "MIMO 导频线性最小均方估计",
+    "ofdm_pilot_ls":       "OFDM 导频 LS 与区间插值",
+    "channel_estimation_metrics": "复数信道估计误差指标",
+    "complex_noise_stats": "复高斯噪声统计",
+    "training_environment": "本地训练环境检查",
+    "visa_list": "VISA 设备发现",
+    "visa_identify": "VISA 仪器识别",
+    "fit_linear_baseline": "线性模型基线训练与评估",
+    "profile_csv":          "CSV 数据基础质检",
+    "profile_numeric_csv":  "CSV 数值列统计",
+    "csv_pair_correlation": "CSV 成对相关分析",
+    "rain_tips":            "翻斗雨量统计",
+    "align_observations":  "多源时间配对",
+    "rainfall_pair_metrics": "雨强配对评估",
+    "rainfall_window_summary": "雨强窗口统计",
+    "time_series_quality": "时间序列重复与冲突检查",
+    "validate_group_split": "数据分组泄漏检查",
+    "validate_window_split": "跨集合窗口重叠检查",
+    "csi_snapshot_summary": "CSI 单帧质检",
     "sympy_compute":        "符号数学推演",
     "sympy_check_equality": "恒等式复核",
     "search_papers":        "公网文献检索",
     "run_python":           "Python 仿真执行",
     "comm_lib":             "通信算法库",
     "run_verilog":          "Verilog 编译仿真",
+    "synth_verilog":        "Verilog 综合检查",
+    "vivado_version":       "Vivado 连接检查",
+    "vivado_simulate":      "Vivado XSim 功能仿真",
+    "vivado_synth":         "Vivado 器件综合",
+    "vivado_implement":     "Vivado 布局布线与时序报告",
     "protocol_lookup":      "协议知识查询",
 }
 
@@ -93,11 +131,36 @@ def catalog_for(agent_name: str) -> str:
     return "\n".join(lines)
 
 
-def execute(name: str, arguments: dict) -> dict:
-    """执行工具，返回 {"ok": bool, "result": ...}。任何异常均转为中文错误。"""
+def execute(name: str, arguments: dict, agent_name: str = "") -> dict:
+    from core.execution import before_tool, after_tool
+    blocked = None
+    if name in _REGISTRY and (not agent_name or name in tools_for(agent_name)):
+        blocked = before_tool(name, arguments, agent_name)
+    result = blocked if blocked is not None else _execute(name, arguments, agent_name)
+    after_tool(name, arguments, result, agent_name)
+    return result
+
+
+def _execute(name: str, arguments: dict, agent_name: str = "") -> dict:
+    """执行工具，返回 {"ok": bool, "result": ...}。任何异常均转为中文错误。
+
+    agent_name 非空时**强制校验该 Agent 的工具白名单**。
+    历史缺口：白名单原先只被 catalog_for / tool_driver 读取（用于生成说明书），
+    执行层不查 —— 于是任何 Agent 只要在回答里手写一行 〔工具请求〕{"name":
+    "run_python", ...} 就能越权执行代码，包括本该没有该权限的 comm/report/
+    lit_review。现在越权请求被挡在这里，并回中文原因（模型可据此改用有权限的工具）。
+    """
     t = _REGISTRY.get(name)
     if not t:
         return {"ok": False, "result": f"未知工具「{name}」，可用工具：{', '.join(all_tool_names())}"}
+    if agent_name and name not in tools_for(agent_name):
+        allowed = tools_for(agent_name)
+        log.warning("tool.denied", agent=agent_name, tool=name,
+                    allowed=allowed)
+        return {"ok": False, "result": (
+            f"你（{agent_name}）没有调用「{name}」的权限。"
+            + (f"你可用的工具：{'、'.join(allowed)}。" if allowed else "你当前没有可用工具。")
+            + "请改用你有权限的工具，或基于已有信息直接回答。")}
     if not isinstance(arguments, dict):
         return {"ok": False, "result": "工具参数必须是 JSON 对象"}
     try:
@@ -111,5 +174,8 @@ def execute(name: str, arguments: dict) -> dict:
         # 工具内部主动抛出的"用法不合法"，直接给模型看中文原因，不打栈
         return {"ok": False, "result": f"无法执行：{e}"}
     except Exception as e:
-        traceback.print_exc()
+        # 记结构化日志：tools/ 目录原先全用 print，失败只落在无人接收的 stderr，
+        # 排查"模型为什么一直算错"时无法从 logs/session.jsonl 还原。
+        log.error("tool.crashed", tool=name, agent=agent_name,
+                  error=f"{type(e).__name__}: {e}", args=str(arguments)[:300])
         return {"ok": False, "result": f"工具执行失败：{type(e).__name__}: {e}"}

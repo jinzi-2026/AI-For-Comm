@@ -24,11 +24,13 @@ from web.routes.chat import chat_bp
 from web.routes.pipeline import pipeline_bp
 from web.routes.report import report_bp
 from web.routes.admin import admin_bp
+from web.routes.workspace import workspace_bp
 
 app.register_blueprint(chat_bp)
 app.register_blueprint(pipeline_bp)
 app.register_blueprint(report_bp)
 app.register_blueprint(admin_bp)
+app.register_blueprint(workspace_bp)
 
 
 if __name__ == "__main__":

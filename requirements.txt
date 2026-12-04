@@ -7,3 +7,6 @@ numpy>=1.26         # 通信算法库、蒙特卡洛仿真的数值计算（实�
 scipy>=1.11         # erf/erfc 精确误码率积分（实测 1.18.1）
 sympy>=1.12         # 符号数学推演与恒等式复核工具（实测 1.14.0）
 matplotlib>=3.8     # sim_agent 代码在沙箱子进程出图，须配 MPLBACKEND=Agg（实测 3.11.1）
+pyvisa>=1.14        # VISA 仪器资源发现与身份查询
+pyvisa-py>=0.7      # VISA 的 Python 后端；USB/GPIB 可能需要额外驱动
+pyserial>=3.5       # 串口 VISA 资源

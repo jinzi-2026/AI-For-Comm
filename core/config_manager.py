@@ -90,6 +90,11 @@ class ConfigManager:
         return self._config.get("agents", {})
 
     @property
+    def llm(self) -> dict:
+        """直连 provider 的全局默认（baseUrl/apiKey/model），单个智能体可覆盖"""
+        return self._config.get("llm", {})
+
+    @property
     def base_url(self) -> str:
         return self.platform.get("baseUrl", DEFAULT_CONFIG["platform"]["baseUrl"])
 
@@ -112,11 +117,15 @@ class ConfigManager:
     def validate(self) -> list:
         """校验配置完整性，返回错误列表（空=通过）"""
         errors = []
-        if not self.base_url:
+        uses_platform = any(a.get("provider", "opentrek") == "opentrek"
+                            for a in self.agents.values())
+        if uses_platform and not self.base_url:
             errors.append("platform.baseUrl 不能为空")
-        if not self.app_key:
+        if uses_platform and not self.app_key:
             errors.append("platform.appKey 不能为空")
         for name, agent in self.agents.items():
+            if agent.get("provider", "opentrek") != "opentrek":
+                continue
             if not agent.get("agentCode"):
                 errors.append(f"agents.{name}.agentCode 缺失")
             if not agent.get("agentVersion"):
@@ -132,6 +141,8 @@ class ConfigManager:
         # 合并 agents（以数据为准）
         if "agents" in data:
             merged["agents"] = data["agents"]
+        if "llm" in data:
+            merged["llm"] = data["llm"]
         return merged
 
     def to_dict(self) -> dict:

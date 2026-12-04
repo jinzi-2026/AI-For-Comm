@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}设置{% endblock %}
+{% block page_title %}设置{% endblock %}
+{% block page_sub %}API 设置 · 专家后端 · 高级平台接入{% endblock %}
+{% block content %}
+<form class="settings-wrap" id="settingsForm" autocomplete="off">
+  <div class="glass set-card">
+    <h3>API设置</h3>
+    <div class="sd">填写自己的模型 API，作为直连专家的全局默认值。仅修改这里不会切换任何专家的后端。</div>
+    <div class="field"><label for="f-llm-baseUrl">模型 API 地址 baseUrl</label>
+      <input id="f-llm-baseUrl" data-section="llm" data-k="baseUrl" type="url" placeholder="https://api.example.com/v1" spellcheck="false">
+    </div>
+    <div class="sd">OpenAI 兼容接口填写到版本路径（如 /v1），不要包含 /chat/completions；Anthropic 填服务根地址，不含 /v1/messages。留空使用环境配置或后端默认地址。</div>
+    <div class="two-col">
+      <div class="field"><label for="f-llm-model">模型名称 model</label>
+        <input id="f-llm-model" data-section="llm" data-k="model" placeholder="服务商提供的完整模型名称" spellcheck="false">
+      </div>
+      <div class="field"><label for="f-llm-apiKey">模型密钥 apiKey</label>
+        <input id="f-llm-apiKey" data-section="llm" data-k="apiKey" type="password" autocomplete="new-password" spellcheck="false" placeholder="输入自己的 API Key">
+      </div>
+    </div>
+    <div class="sd">星号表示已有密钥，保持星号不变即可保留；清空模型密钥会删除该配置值（仍可回退环境变量）。密钥不写入浏览器本地存储；服务端配置文件应妥善保管。</div>
+    <div class="field"><label for="batch-provider">批量应用后端到所有专家（可选）</label>
+      <select id="batch-provider">
+        <option value="">保留各专家当前后端</option>
+        <option value="openai">OpenAI 兼容（DeepSeek / 通义等）</option>
+        <option value="anthropic">Anthropic Messages</option>
+        <option value="opentrek">OpenTrek 平台</option>
+      </select>
+    </div>
+    <button type="button" class="btn btn-ghost" id="applyProviderBtn">应用到下方所有专家</button>
+    <div class="sd">只有点击“应用”才会批量修改下方选择；之后仍可逐个调整，最后保存才生效。批量切换不会清除专家覆盖参数，请确认地址、模型和密钥适配所选后端。</div>
+  </div>
+
+  <div class="glass set-card">
+    <h3>专家后端与覆盖设置</h3>
+    <div class="sd">每位专家独立选择后端。直连参数留空时按“专家覆盖 → 全局 API 设置 → 环境变量”继承；平台后端不使用直连参数。</div>
+    <div id="agentList"><div class="log-empty">加载中…</div></div>
+  </div>
+
+  <details class="glass set-card">
+    <summary>高级：OpenTrek 平台接入</summary>
+    <div class="sd">保留原平台配置，仅 OpenTrek 后端使用。直连模型无需平台 appKey 或 agentCode。</div>
+    <div class="field"><label for="f-baseUrl">平台地址 baseUrl</label><input id="f-baseUrl" data-section="platform" data-k="baseUrl" placeholder="http://…/agent/api"></div>
+    <div class="field"><label for="f-appKey">应用密钥 appKey</label>
+      <input type="password" id="f-appKey" data-section="platform" data-k="appKey" autocomplete="new-password" spellcheck="false" placeholder="平台颁发的 AppKey">
+    </div>
+    <div class="sd">平台密钥保留星号或留空均不覆盖原值。</div>
+    <div class="two-col">
+      <div class="field"><label for="f-timeout">请求超时（秒）</label><input id="f-timeout" data-section="platform" data-k="requestTimeout" type="number" min="1" max="86400" step="1"></div>
+      <div class="field"><label for="f-sse">SSE 读取超时（秒）</label><input id="f-sse" data-section="platform" data-k="sseReadTimeout" type="number" min="1" max="86400" step="1"></div>
+    </div>
+  </details>
+
+  <div id="settingsStatus" class="sd" role="status" aria-live="polite">正在加载配置…</div>
+  <div class="set-actions">
+    <button type="submit" class="btn btn-primary" id="saveBtn" disabled>保存配置</button>
+    <button type="button" class="btn btn-ghost" id="reloadBtn">重新加载</button>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+{% endblock %}

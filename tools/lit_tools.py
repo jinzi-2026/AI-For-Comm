@@ -24,5 +24,9 @@ def search_papers(query: str, top_k: int = 5):
         "来源": p["source"],
         "摘要": (p["abstract"] or "无摘要")[:200],
         "链接": p["url"],
+        "状态提示": ('元数据提示可能撤回，需查原始来源，不能当作可靠事实。'
+                     if p.get('status_signal') == 'withdrawal_indicated' else '未核实；没有警告不代表未撤回。'),
+        "状态依据": p.get('status_basis', ''),
+        "状态来源": p.get('status_source_url') or (p.get('url', '') if p.get('status_signal') == 'withdrawal_indicated' else ''),
     } for p in papers[: 2 * k]]
     return {"文献": slim, "说明": f"共检索到 {len(slim)} 篇（双源去重后）"}

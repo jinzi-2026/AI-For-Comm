@@ -1,5 +1,9 @@
 # hw_agent 约束条件 Prompt（协作约束）
 
+> **适用范围：仅 OpenTrek 平台版。** 直连 provider（openai/anthropic）模式下本文件**不会被加载**，
+> 直连时 hw_agent 的全部规则在 `hw_system.md`（输出格式也不同：直连要求 ```verilog 围栏，
+> 不要 `Action:` JSON；本文件第一条与之相反，不要混用）。
+>
 > 本文件融合了 2026-08-07 排查记录的修复方案：
 > ① 输出必须带 `Action:` 前缀 JSON（平台结果渲染任务的解析要求，缺失会导致空回复/截断）
 > ② content 为纯文本，禁止 ```verilog 包裹

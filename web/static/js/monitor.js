@@ -20,7 +20,7 @@
       return n + (((agents[k] || {}).kbIds || []).length);
     }, 0);
     statGrid.innerHTML =
-      '<div class="glass stat-card"><div class="lb">已注册智能体</div><div class="vl">' + ready + ' <small>/ 7</small></div><div class="tr">编码与版本配置齐全即视为就绪</div></div>' +
+      '<div class="glass stat-card"><div class="lb">已注册智能体</div><div class="vl">' + ready + ' <small>/ ' + AGENT_ORDER.length + '</small></div><div class="tr">编码与版本配置齐全即视为就绪</div></div>' +
       '<div class="glass stat-card"><div class="lb">知识库绑定</div><div class="vl">' + kbTotal + ' <small>个</small></div><div class="tr">全部智能体累计</div></div>' +
       '<div class="glass stat-card"><div class="lb">已生成研究报告</div><div class="vl">' + reportCount + '</div><div class="tr">报告库累计成果</div></div>' +
       '<div class="glass stat-card"><div class="lb">平台接入地址</div><div class="vl" style="font-size:16px">' + esc(hostOf(platform.baseUrl)) + '</div><div class="tr">请求超时 ' + (platform.requestTimeout || 300) + ' 秒</div></div>';

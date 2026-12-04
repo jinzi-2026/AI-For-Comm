@@ -4,30 +4,21 @@
 
 继承 core.agent_node.AgentNode，封装 sim_agent 的 OpenTrek 凭证。
 
-⚠️ 需要先在 OpenTrek 控制台创建 sim_agent：
-  1. 控制台 → 新建 Agent
-  2. 名称：sim_agent
-  3. System Prompt：prompts/sim_system.md 全文
-  4. 发布后拿到 agentCode + agentVersion
-  5. 填入 core/config.py 的 AGENTS['sim_agent']
+平台侧配置见 config.json 的 agents.sim_agent（agentCode / agentVersion / kbIds）。
 
-核心能力：仿真五步法闭环 —— 平台出代码 → 本地 venv 真实执行（numpy/matplotlib）
+核心能力：仿真五步法闭环 —— 平台出代码 → 本地真实执行（numpy/matplotlib）
 → 执行结果回灌平台 → 理论曲线对比出结论。禁止只交"没跑过的代码"。
+
+执行实现统一在 tools/sim_tools.execute_python_code（独立临时目录 + 超时强杀
++ 只回收本次生成的图），本类不再自带第二份执行器。
 """
-import os
 import re
-import subprocess
-import sys
 import textwrap
-from pathlib import Path
 
 from core.agent_node import AgentNode
+from core import providers
 from core.config import AGENTS
 from core.logger import log
-
-# 本地执行器：跟随当前解释器（由 venv 启动即 venv），不再硬编码队友机器路径
-SIM_PYTHON = sys.executable
-SIM_OUT_DIR = Path(__file__).resolve().parent.parent / "outputs" / "sim"
 
 
 class SimAgent(AgentNode):
@@ -37,7 +28,7 @@ class SimAgent(AgentNode):
 
     def __init__(self, bus=None):
         cfg = AGENTS.get("sim_agent", {})
-        if not cfg.get("agentCode") or not cfg.get("agentVersion"):
+        if providers.is_platform(cfg) and (not cfg.get("agentCode") or not cfg.get("agentVersion")):
             raise ValueError(
                 "sim_agent 未配置 agentCode/agentVersion。\n"
                 "请先在 OpenTrek 控制台创建 sim_agent"
@@ -46,8 +37,8 @@ class SimAgent(AgentNode):
             )
         super().__init__(
             name="sim_agent",
-            agent_code=cfg["agentCode"],
-            agent_version=cfg["agentVersion"],
+            agent_code=cfg.get("agentCode", ""),
+            agent_version=cfg.get("agentVersion", ""),
             kb_ids=cfg.get("kbIds", []),
             bus=bus,
         )
@@ -151,41 +142,26 @@ class SimAgent(AgentNode):
         return code or None
 
     def execute_code(self, code: str, timeout: int = 180) -> dict:
-        """在 venv（numpy/matplotlib）中真实执行仿真代码"""
-        SIM_OUT_DIR.mkdir(parents=True, exist_ok=True)
-        script_path = SIM_OUT_DIR / "sim_run.py"
-        script_path.write_text(code, encoding="utf-8")
+        """真实执行仿真代码 —— 委托给工具层的共用实现。
 
-        try:
-            env = os.environ.copy()
-            env["MPLBACKEND"] = "Agg"  # 防 matplotlib 窗口阻塞（已知教训）
-            proc = subprocess.run(
-                [SIM_PYTHON, str(script_path)],
-                cwd=str(SIM_OUT_DIR),
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                timeout=timeout,
-                env=env,
-            )
-            result = {
-                "returncode": proc.returncode,
-                "stdout": proc.stdout or "",
-                "stderr": proc.stderr or "",
-            }
-        except subprocess.TimeoutExpired:
-            result = {
-                "returncode": -1,
-                "stdout": "",
-                "stderr": f"执行超时（>{timeout}s）",
-            }
-        except Exception as e:  # noqa: BLE001
-            result = {"returncode": -1, "stdout": "", "stderr": str(e)}
+        历史教训（2026-09 修复）：本方法原本是 tools/sim_tools.execute_python_code
+        的第二份实现，写死 outputs/sim/sim_run.py（每次覆盖），并用
+        SIM_OUT_DIR.glob("*.png") 收集图片 —— 那是**整个 outputs/sim 目录**，
+        会把历次运行留下的历史图一并算作本次产物报给模型与报告。现统一走
+        工具层：在独立 tempfile 目录里执行，只回收本次真正生成的 PNG。
+        """
+        from tools.sim_tools import execute_python_code
 
-        pngs = [p.name for p in SIM_OUT_DIR.glob("*.png")]
-        result["pngs"] = pngs
-        result["script"] = str(script_path)
-        log.info("sim.execute", returncode=result["returncode"],
-                 pngs=pngs, script=str(script_path))
+        out = execute_python_code(code, timeout=timeout)
+        result = {
+            # 工具层没有 returncode，用 ok 折算，保持本方法既有返回契约
+            "returncode": 0 if out.get("ok") else -1,
+            "stdout": out.get("stdout", ""),
+            "stderr": out.get("stderr", ""),
+            # 图片以 base64 回收（工具层语义）；面向模型的摘要只报张数，正文不重复
+            "images": out.get("images", []),
+            "pngs": [f"图{i}" for i in range(1, len(out.get("images", [])) + 1)],
+        }
+        log.info("sim.execute", ok=out.get("ok"),
+                 images=len(result["images"]))
         return result
